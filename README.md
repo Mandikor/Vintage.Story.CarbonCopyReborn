@@ -22,6 +22,8 @@ Exports include blocks, liquids, decorations, and block-entity data available to
 
 On Vintage Story 1.22.8, WorldEdit preserved the contents and arrangement of display cases, shelves, cabinets, and ground storage when importing schematics at both 0° and 90° rotation.
 
+The same result was verified at both rotations with schematics exported from a multiplayer server.
+
 Animals and other creatures are always excluded from standalone entity export. Vanilla armor stands remain supported through `--armor-stands`.
 
 The skeleton arm (`skeletonarm`), skeleton (`skeletonwithloot`), Library Resonator (`libraryresonator`), and Echo Chamber (`echochamber`) are story objects and are always excluded from export.

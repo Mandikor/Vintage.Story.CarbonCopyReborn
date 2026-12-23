@@ -1,6 +1,7 @@
 # TODO
 
 - [x] Verify display cases, shelves, cabinets, and ground storage on Vintage Story 1.22.8. WorldEdit preserved their contents and arrangement at both 0° and 90° rotation.
+- [x] Verify multiplayer exports of display cases, shelves, cabinets, and ground storage on Vintage Story 1.22.8. WorldEdit preserved their contents and arrangement at both 0° and 90° rotation.
 
 Keep animals and other creatures excluded from standalone entity export. Continue supporting vanilla armor stands through `--armor-stands`.
 
