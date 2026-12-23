@@ -8,6 +8,7 @@
 - Verified on Vintage Story 1.22.8 that WorldEdit preserved the contents and arrangement of display cases, shelves, cabinets, and ground storage at both 0° and 90° rotation, including when the schematics were exported from a multiplayer server.
 - Verified on Vintage Story 1.22.8 that WorldEdit preserved the text and orientation of wall signs, ground signs, and labeled chests at both 0° and 90° rotation, including when the schematics were exported from a multiplayer server.
 - Verified that vanilla signpost text appears on the correct arrows at 0° WorldEdit import rotation. At 90°, the arrows and their text keep their original compass directions while the build rotates. Both results were also verified with signposts exported from a multiplayer server.
+- Carbon Copy Reborn deliberately preserves vanilla signpost behavior when WorldEdit rotates a schematic.
 
 ## 0.1.3 (2026-12-23)
 
