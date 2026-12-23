@@ -32,6 +32,8 @@ The same result was verified at both rotations with schematics exported from a m
 
 Carbon Copy Reborn deliberately preserves vanilla signpost behavior when WorldEdit rotates a schematic. At 0°, each arrow keeps its assigned text. At 90°, the arrows and their text keep their original compass directions while the build rotates. Both results were also verified with signposts exported from a multiplayer server.
 
+On Vintage Story 1.22.8, WorldEdit imported doors, trapdoors, and fence gates with the correct orientation and preserved their open or closed state at both 0° and 90°.
+
 Animals and other creatures are always excluded from standalone entity export. Vanilla armor stands remain supported through `--armor-stands`.
 
 The skeleton arm (`skeletonarm`), skeleton (`skeletonwithloot`), Library Resonator (`libraryresonator`), and Echo Chamber (`echochamber`) are story objects and are always excluded from export.
