@@ -3,7 +3,7 @@
 ## 0.1.1 (2026-12-23)
 
 - Added optional client-side export of vanilla armor stands with `.export save [name] --armor-stands`.
-- Verified on Vintage Story 1.22.8 that a vanilla armor stand kept its pose, orientation, and equipment when imported and placed with WorldEdit.
+- Verified on Vintage Story 1.22.8 that a vanilla armor stand exported from a multiplayer server kept its pose, orientation, and equipment when imported and placed with WorldEdit.
 
 ## 0.1.0 (2026-12-23)
 
