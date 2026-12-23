@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.1.2
+## 0.1.2 (2026-12-23)
 
 - Added optional client-side export of vanilla straw dummies and empty rafts with `--straw-dummies` and `--rafts`.
 - Verified on Vintage Story 1.22.8 that both entities kept their position and orientation after WorldEdit import. The straw dummy could still be picked up, and the raft could still be boarded and steered.
