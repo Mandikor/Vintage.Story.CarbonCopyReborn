@@ -40,6 +40,8 @@ Starting with 0.1.3, use `.export save MyBuild --sailboats` to include unoccupie
 
 On Vintage Story 1.22.8, a sailboat kept its sail setting, attachments, and chest contents after WorldEdit import. It could still be boarded and steered.
 
+A sailboat exported from a multiplayer server also retained its sail setting, attachments, and chest contents after WorldEdit import.
+
 ## Export block and item lists
 
 Run `.export dump blocks` or `.export dump items` to write a TSV file to the same `Exports` folder. Add a domain to filter the list, as in `.export dump blocks game`.

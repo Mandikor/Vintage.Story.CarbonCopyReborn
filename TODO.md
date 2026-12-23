@@ -5,3 +5,4 @@
 - [x] Add optional export of vanilla straw dummies and empty rafts. Verified on Vintage Story 1.22.8 that WorldEdit preserved their position and orientation, and that the dummy could be picked up and the raft boarded and steered after import.
 - [x] Verify multiplayer export with `--straw-dummies` and `--rafts` on Vintage Story 1.22.8. Both entities were imported successfully with WorldEdit.
 - [x] Add optional export of unoccupied vanilla sailboats. Verified on Vintage Story 1.22.8 that WorldEdit preserved the sail setting, attachments, and chest contents and that the imported sailboat could be boarded and steered.
+- [x] Verify multiplayer export with `--sailboats` on Vintage Story 1.22.8. WorldEdit preserved the sail setting, attachments, and chest contents.
