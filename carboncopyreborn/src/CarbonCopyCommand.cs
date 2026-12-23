@@ -21,7 +21,8 @@ internal sealed class CarbonCopyCommand(ICoreClientAPI api)
         None = 0,
         ArmorStands = 1,
         StrawDummies = 2,
-        Rafts = 4
+        Rafts = 4,
+        Sailboats = 8
     }
 
     private BlockPos? start;
@@ -45,7 +46,7 @@ internal sealed class CarbonCopyCommand(ICoreClientAPI api)
             "clear" when argument.Length == 0 => Clear(),
             "save" => Save(argument),
             "dump" => Dump(argument),
-            _ => TextCommandResult.Error("Usage: .export mark start|end [x+1], mark clear, clear, save [name] [--armor-stands] [--straw-dummies] [--rafts], or dump blocks|items [domain].")
+            _ => TextCommandResult.Error("Usage: .export mark start|end [x+1], mark clear, clear, save [name] [--armor-stands] [--straw-dummies] [--rafts] [--sailboats], or dump blocks|items [domain].")
         };
     }
 
@@ -171,6 +172,7 @@ internal sealed class CarbonCopyCommand(ICoreClientAPI api)
                 "--armor-stands" => EntityExports.ArmorStands,
                 "--straw-dummies" => EntityExports.StrawDummies,
                 "--rafts" => EntityExports.Rafts,
+                "--sailboats" => EntityExports.Sailboats,
                 _ => EntityExports.None
             };
             if (option == EntityExports.None) break;
@@ -207,6 +209,7 @@ internal sealed class CarbonCopyCommand(ICoreClientAPI api)
         string path;
         int entityCount = 0;
         int skippedRafts = 0;
+        int skippedSailboats = 0;
         try
         {
             path = Path.Combine(api.GetOrCreateDataPath("Exports"), name + ".json");
@@ -223,7 +226,7 @@ internal sealed class CarbonCopyCommand(ICoreClientAPI api)
 
             if (entityExports != EntityExports.None)
             {
-                skippedRafts = CaptureEntities(schematic, min, max, entityExports);
+                (skippedRafts, skippedSailboats) = CaptureEntities(schematic, min, max, entityExports);
                 entityCount = schematic.Entities.Count;
             }
 
@@ -253,7 +256,8 @@ internal sealed class CarbonCopyCommand(ICoreClientAPI api)
         Clear();
         string entitySummary = entityExports == EntityExports.None ? "" : $" (entities: {entityCount})";
         string raftSummary = skippedRafts == 0 ? "" : $" Skipped {skippedRafts} raft(s) that could not be verified as empty.";
-        return TextCommandResult.Success($"Schematic saved to {path}{entitySummary}.{raftSummary}");
+        string sailboatSummary = skippedSailboats == 0 ? "" : $" Skipped {skippedSailboats} sailboat(s) that could not be verified as unoccupied.";
+        return TextCommandResult.Success($"Schematic saved to {path}{entitySummary}.{raftSummary}{sailboatSummary}");
     }
 
     private static BlockSchematic CaptureBlocks(IBlockAccessor blocks, BlockPos min, BlockPos max)
@@ -294,13 +298,15 @@ internal sealed class CarbonCopyCommand(ICoreClientAPI api)
         return schematic;
     }
 
-    private int CaptureEntities(BlockSchematic schematic, BlockPos min, BlockPos max, EntityExports options)
+    private (int SkippedRafts, int SkippedSailboats) CaptureEntities(
+        BlockSchematic schematic, BlockPos min, BlockPos max, EntityExports options)
     {
         BlockPos upper = max.Copy().Add(1, 1, 1);
         BlockPos origin = min.Copy().Add(schematic.PackedOffset.X, schematic.PackedOffset.Y, schematic.PackedOffset.Z);
         using FastMemoryStream buffer = new();
         using BinaryWriter writer = new(buffer);
         int skippedRafts = 0;
+        int skippedSailboats = 0;
         foreach (Entity entity in api.World.LoadedEntities.Values)
         {
             var pos = entity.Pos;
@@ -317,7 +323,8 @@ internal sealed class CarbonCopyCommand(ICoreClientAPI api)
                 && entity.Code.Path is "armorstand" or "armorstand-aged")
             {
                 snapshot = new EntityArmorStand();
-                CopyArmorStandData(entity, snapshot, schematic);
+                snapshot.WatchedAttributes.SetInt("curPose", entity.WatchedAttributes.GetInt("curPose"));
+                CopyWearables(entity, snapshot, schematic);
             }
             else if (options.HasFlag(EntityExports.StrawDummies) && type == typeof(EntityStrawDummy)
                 && entity.Code.Path == "strawdummy")
@@ -334,6 +341,19 @@ internal sealed class CarbonCopyCommand(ICoreClientAPI api)
                 }
 
                 snapshot = new EntityBoat();
+            }
+            else if (options.HasFlag(EntityExports.Sailboats) && type == typeof(EntityBoat)
+                && entity.Code.Path.StartsWith("boat-sailed-", StringComparison.Ordinal))
+            {
+                if (!IsUnoccupiedBoat(entity))
+                {
+                    skippedSailboats++;
+                    continue;
+                }
+
+                snapshot = new EntityBoat();
+                snapshot.WatchedAttributes.SetInt("sailPosition", entity.WatchedAttributes.GetInt("sailPosition"));
+                CopyWearables(entity, snapshot, schematic);
             }
             else
             {
@@ -353,44 +373,56 @@ internal sealed class CarbonCopyCommand(ICoreClientAPI api)
             schematic.Entities.Add(Ascii85.Encode(buffer.ToArray()));
         }
 
-        return skippedRafts;
+        return (skippedRafts, skippedSailboats);
     }
 
     private static bool IsEmptyRaft(Entity raft)
     {
-        var seats = raft.GetBehavior<EntityBehaviorSeatable>();
         var cargo = raft.GetBehavior<EntityBehaviorRideableAccessories>()?.Inventory;
-        var seatData = raft.WatchedAttributes.GetTreeAttribute("seatdata");
+        return cargo?.Empty == true && IsUnoccupiedBoat(raft);
+    }
+
+    private static bool IsUnoccupiedBoat(Entity boat)
+    {
+        var seats = boat.GetBehavior<EntityBehaviorSeatable>();
+        var seatData = boat.WatchedAttributes.GetTreeAttribute("seatdata");
         // A passenger ID can be synchronized before the corresponding entity is loaded.
-        return seats?.Seats != null && !seats.AnyMounted() && cargo?.Empty == true
+        return seats?.Seats != null && !seats.AnyMounted()
             && (seatData == null || !seatData.Any(entry => entry.Value is ITreeAttribute seat
                 && seat.GetLong("passenger") != 0));
     }
 
-    private void CopyArmorStandData(Entity stand, Entity snapshot, BlockSchematic schematic)
+    private void CopyWearables(Entity source, Entity snapshot, BlockSchematic schematic)
     {
-        snapshot.WatchedAttributes.SetInt("curPose", stand.WatchedAttributes.GetInt("curPose"));
-        if (stand.WatchedAttributes.GetTreeAttribute("wearablesInv") is { } inventory)
+        if (source.WatchedAttributes.GetTreeAttribute("wearablesInv") is { } inventory)
         {
             var inventoryCopy = inventory.Clone();
-            if (inventoryCopy.GetTreeAttribute("slots") is { } slots)
-            {
-                foreach (var slot in slots)
-                {
-                    if (slot.Value is ItemstackAttribute { value: { } stack })
-                    {
-                        if (!stack.ResolveBlockOrItem(api.World) || stack.Collectible.Code == null)
-                        {
-                            throw new InvalidDataException($"Could not resolve the armor stand equipment in slot {slot.Key}.");
-                        }
-
-                        stack.Collectible.OnStoreCollectibleMappings(api.World, new DummySlot(stack),
-                            schematic.BlockCodes, schematic.ItemCodes);
-                    }
-                }
-            }
-
+            StoreStackMappings(inventoryCopy, schematic, source.Code.ToString());
             snapshot.WatchedAttributes.SetAttribute("wearablesInv", inventoryCopy);
+        }
+    }
+
+    private void StoreStackMappings(ITreeAttribute tree, BlockSchematic schematic, string entityCode)
+    {
+        foreach (var entry in tree)
+        {
+            if (entry.Value is ITreeAttribute child)
+            {
+                StoreStackMappings(child, schematic, entityCode);
+            }
+            else if (entry.Value is ItemstackAttribute { value: { } stack })
+            {
+                if (!stack.ResolveBlockOrItem(api.World) || stack.Collectible.Code == null)
+                {
+                    throw new InvalidDataException($"Could not resolve an item in {entityCode} at slot {entry.Key}.");
+                }
+
+                // Vanilla maps direct nested stacks. Descend into their attributes as well
+                // so cargo containers nested inside other stacks also get ID mappings.
+                StoreStackMappings(stack.Attributes, schematic, entityCode);
+                stack.Collectible.OnStoreCollectibleMappings(api.World, new DummySlot(stack),
+                    schematic.BlockCodes, schematic.ItemCodes);
+            }
         }
     }
 

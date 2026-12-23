@@ -34,6 +34,12 @@ On Vintage Story 1.22.8, a straw dummy and an empty raft kept their position and
 
 Schematics of both entities exported from a multiplayer server were also imported successfully with WorldEdit.
 
+## Export sailboats
+
+Starting with 0.1.3, use `.export save MyBuild --sailboats` to include unoccupied vanilla sailboats. Include water or another block in the selection. The option is off by default and includes the sail setting, attachments, and cargo available to the client.
+
+On Vintage Story 1.22.8, a sailboat kept its sail setting, attachments, and chest contents after WorldEdit import. It could still be boarded and steered.
+
 ## Export block and item lists
 
 Run `.export dump blocks` or `.export dump items` to write a TSV file to the same `Exports` folder. Add a domain to filter the list, as in `.export dump blocks game`.
