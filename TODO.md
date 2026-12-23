@@ -7,7 +7,7 @@ Keep animals and other creatures excluded from standalone entity export. Continu
 
 Keep the skeleton arm (`skeletonarm`), skeleton (`skeletonwithloot`), Library Resonator (`libraryresonator`), and Echo Chamber (`echochamber`) excluded from export because they are part of the vanilla story.
 
-Keep elevator platforms (`EntityElevator`) excluded from standalone entity export.
+Keep elevator platforms (`EntityElevator`), Creative test ships (`EntityTestShip`), and dropped items (`EntityItem`) excluded from standalone entity export.
 
 - [x] Add optional client-side export of vanilla armor stands. Verified on Vintage Story 1.22.8 that a vanilla armor stand kept its pose, orientation, and equipment when placed with WorldEdit.
 - [x] Verify multiplayer armor stand export on Vintage Story 1.22.8. The stand retained its pose, orientation, and equipment when imported and placed with WorldEdit.

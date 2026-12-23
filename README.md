@@ -28,7 +28,7 @@ Animals and other creatures are always excluded from standalone entity export. V
 
 The skeleton arm (`skeletonarm`), skeleton (`skeletonwithloot`), Library Resonator (`libraryresonator`), and Echo Chamber (`echochamber`) are story objects and are always excluded from export.
 
-Elevator platforms (`EntityElevator`) are always excluded from standalone entity export.
+Elevator platforms (`EntityElevator`), Creative test ships (`EntityTestShip`), and dropped items (`EntityItem`) are always excluded from standalone entity export.
 
 ## Export armor stands
 
