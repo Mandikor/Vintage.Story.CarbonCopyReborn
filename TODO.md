@@ -2,6 +2,8 @@
 
 Keep animals and other creatures excluded from standalone entity export. Continue supporting vanilla armor stands through `--armor-stands`.
 
+Keep the skeleton arm (`skeletonarm`), skeleton (`skeletonwithloot`), Library Resonator (`libraryresonator`), and Echo Chamber (`echochamber`) excluded from export because they are part of the vanilla story.
+
 - [x] Add optional client-side export of vanilla armor stands. Verified on Vintage Story 1.22.8 that a vanilla armor stand kept its pose, orientation, and equipment when placed with WorldEdit.
 - [x] Verify multiplayer armor stand export on Vintage Story 1.22.8. The stand retained its pose, orientation, and equipment when imported and placed with WorldEdit.
 - [x] Add optional export of vanilla straw dummies and empty rafts. Verified on Vintage Story 1.22.8 that WorldEdit preserved their position and orientation, and that the dummy could be picked up and the raft boarded and steered after import.
