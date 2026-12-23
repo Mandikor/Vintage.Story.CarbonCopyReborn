@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.1.1
+
+- Added optional client-side export of vanilla armor stands with `.export save [name] --armor-stands`.
+- Verified on Vintage Story 1.22.8 that a vanilla armor stand kept its pose, orientation, and equipment when imported and placed with WorldEdit.
+
 ## 0.1.0 (2026-12-23)
 
 - First release of Carbon Copy Reborn, a client-side port of Melchior's Carbon Copy for Vintage Story 1.22.8.

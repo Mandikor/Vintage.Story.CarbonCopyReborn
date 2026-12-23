@@ -1,3 +1,4 @@
 # TODO
 
-- [ ] Investigate client-side schematic export of standalone entities such as armor stands. Check which entity data is available to the client, then test export in single-player and multiplayer and verify placement with WorldEdit.
+- [x] Add optional client-side export of vanilla armor stands. Verified on Vintage Story 1.22.8 that a vanilla armor stand kept its pose, orientation, and equipment when placed with WorldEdit.
+- [ ] Verify the armor stand export and WorldEdit import in both single-player and multiplayer.

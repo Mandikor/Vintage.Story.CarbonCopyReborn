@@ -18,7 +18,13 @@ Download the release ZIP from the [Vintage Story Mod DB](https://mods.vintagesto
 
 Use `.export mark clear` or `.export clear` to reset the selection. A successful export clears it automatically. If the selection includes unloaded chunks, move closer and retry.
 
-Exports include blocks, liquids, decorations, and block-entity data available to your client. Standalone entities such as armor stands are currently excluded.
+Exports include blocks, liquids, decorations, and block-entity data available to your client.
+
+## Export armor stands
+
+Starting with 0.1.1, add `--armor-stands` to include loaded vanilla armor stands, as in `.export save MyBuild --armor-stands`. Include at least one block or fluid in the selection, such as the floor under the stand. Armor stand export is off by default.
+
+On Vintage Story 1.22.8, a vanilla armor stand kept its pose, orientation, and equipment after export and placement with WorldEdit.
 
 ## Export block and item lists
 
