@@ -4,6 +4,7 @@
 
 - Added optional client-side export of unoccupied vanilla sailboats with `--sailboats`, including the sail setting, attachments, and cargo available to the client.
 - Verified on Vintage Story 1.22.8 that a sailboat kept its sail setting, attachments, and chest contents after WorldEdit import and could still be boarded and steered.
+- Also verified on Vintage Story 1.22.8 that a sailboat exported from a multiplayer server retained its sail setting, attachments, and chest contents after WorldEdit import.
 
 ## 0.1.2 (2026-12-23)
 
