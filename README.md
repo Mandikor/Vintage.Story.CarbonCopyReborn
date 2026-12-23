@@ -26,6 +26,8 @@ The same result was verified at both rotations with schematics exported from a m
 
 On Vintage Story 1.22.8, WorldEdit also preserved the text and orientation of wall signs, ground signs, and labeled chests at both 0° and 90° import rotation.
 
+The same result was verified at both rotations with schematics exported from a multiplayer server.
+
 Animals and other creatures are always excluded from standalone entity export. Vanilla armor stands remain supported through `--armor-stands`.
 
 The skeleton arm (`skeletonarm`), skeleton (`skeletonwithloot`), Library Resonator (`libraryresonator`), and Echo Chamber (`echochamber`) are story objects and are always excluded from export.
