@@ -25,3 +25,7 @@ Exports include blocks, liquids, decorations, and block-entity data available to
 Run `.export dump blocks` or `.export dump items` to write a TSV file to the same `Exports` folder. Add a domain to filter the list, as in `.export dump blocks game`.
 
 See the [changelog](CHANGELOG.md) for release history.
+
+## AI assistance disclosure
+
+I used AI assistance to analyze the original code, port it to Vintage Story 1.22.8, and prepare the release text. I personally tested schematic export and WorldEdit import in single-player and multiplayer.
