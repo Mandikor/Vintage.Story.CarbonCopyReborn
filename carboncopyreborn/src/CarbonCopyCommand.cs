@@ -3,6 +3,7 @@ using System.IO;
 using System.Linq;
 using Vintagestory.API.Client;
 using Vintagestory.API.Common;
+using Vintagestory.API.Common.Entities;
 using Vintagestory.API.Config;
 using Vintagestory.API.Datastructures;
 using Vintagestory.API.MathTools;
@@ -14,7 +15,15 @@ internal sealed class CarbonCopyCommand(ICoreClientAPI api)
 {
     private const int HighlightSlot = 42;
     private const int MaxSchematicSide = 1024;
-    private const string ArmorStandsOption = "--armor-stands";
+    [Flags]
+    private enum EntityExports
+    {
+        None = 0,
+        ArmorStands = 1,
+        StrawDummies = 2,
+        Rafts = 4
+    }
+
     private BlockPos? start;
     private BlockPos? end;
 
@@ -36,7 +45,7 @@ internal sealed class CarbonCopyCommand(ICoreClientAPI api)
             "clear" when argument.Length == 0 => Clear(),
             "save" => Save(argument),
             "dump" => Dump(argument),
-            _ => TextCommandResult.Error("Usage: .export mark start|end [x+1], mark clear, clear, save [name] [--armor-stands], or dump blocks|items [domain].")
+            _ => TextCommandResult.Error("Usage: .export mark start|end [x+1], mark clear, clear, save [name] [--armor-stands] [--straw-dummies] [--rafts], or dump blocks|items [domain].")
         };
     }
 
@@ -153,12 +162,21 @@ internal sealed class CarbonCopyCommand(ICoreClientAPI api)
             return TextCommandResult.Error($"Schematics can be at most {MaxSchematicSide} blocks along each axis.");
         }
 
-        bool includeArmorStands = name.Equals(ArmorStandsOption, StringComparison.OrdinalIgnoreCase)
-            || name.EndsWith(" " + ArmorStandsOption, StringComparison.OrdinalIgnoreCase)
-            || name.EndsWith("\t" + ArmorStandsOption, StringComparison.OrdinalIgnoreCase);
-        if (includeArmorStands)
+        EntityExports entityExports = EntityExports.None;
+        while (name.Length > 0)
         {
-            name = name[..^ArmorStandsOption.Length].TrimEnd();
+            int separator = name.LastIndexOfAny([' ', '\t']);
+            EntityExports option = name[(separator + 1)..].ToLowerInvariant() switch
+            {
+                "--armor-stands" => EntityExports.ArmorStands,
+                "--straw-dummies" => EntityExports.StrawDummies,
+                "--rafts" => EntityExports.Rafts,
+                _ => EntityExports.None
+            };
+            if (option == EntityExports.None) break;
+
+            entityExports |= option;
+            name = name[..(separator + 1)].TrimEnd();
         }
 
         name = name.Length == 0 ? $"export_{DateTime.UtcNow:yyyyMMdd_HHmmss_fff}" : name;
@@ -187,7 +205,8 @@ internal sealed class CarbonCopyCommand(ICoreClientAPI api)
         }
 
         string path;
-        int armorStandCount = 0;
+        int entityCount = 0;
+        int skippedRafts = 0;
         try
         {
             path = Path.Combine(api.GetOrCreateDataPath("Exports"), name + ".json");
@@ -202,10 +221,10 @@ internal sealed class CarbonCopyCommand(ICoreClientAPI api)
                 return TextCommandResult.Error("Could not pack the selected blocks.");
             }
 
-            if (includeArmorStands)
+            if (entityExports != EntityExports.None)
             {
-                CaptureArmorStands(schematic, min, max);
-                armorStandCount = schematic.Entities.Count;
+                skippedRafts = CaptureEntities(schematic, min, max, entityExports);
+                entityCount = schematic.Entities.Count;
             }
 
             // Write beside the destination so a failed export cannot replace an existing schematic.
@@ -232,9 +251,9 @@ internal sealed class CarbonCopyCommand(ICoreClientAPI api)
         }
 
         Clear();
-        return TextCommandResult.Success(includeArmorStands
-            ? $"Schematic saved to {path} (armor stands: {armorStandCount})"
-            : $"Schematic saved to {path}");
+        string entitySummary = entityExports == EntityExports.None ? "" : $" (entities: {entityCount})";
+        string raftSummary = skippedRafts == 0 ? "" : $" Skipped {skippedRafts} raft(s) that could not be verified as empty.";
+        return TextCommandResult.Success($"Schematic saved to {path}{entitySummary}.{raftSummary}");
     }
 
     private static BlockSchematic CaptureBlocks(IBlockAccessor blocks, BlockPos min, BlockPos max)
@@ -275,59 +294,103 @@ internal sealed class CarbonCopyCommand(ICoreClientAPI api)
         return schematic;
     }
 
-    private void CaptureArmorStands(BlockSchematic schematic, BlockPos min, BlockPos max)
+    private int CaptureEntities(BlockSchematic schematic, BlockPos min, BlockPos max, EntityExports options)
     {
         BlockPos upper = max.Copy().Add(1, 1, 1);
-        // Pack trims empty space. Entities use the same origin as the packed blocks.
         BlockPos origin = min.Copy().Add(schematic.PackedOffset.X, schematic.PackedOffset.Y, schematic.PackedOffset.Z);
         using FastMemoryStream buffer = new();
         using BinaryWriter writer = new(buffer);
-        foreach (EntityArmorStand stand in api.World.LoadedEntities.Values.OfType<EntityArmorStand>())
+        int skippedRafts = 0;
+        foreach (Entity entity in api.World.LoadedEntities.Values)
         {
-            var pos = stand.Pos;
-            if (stand.GetType() != typeof(EntityArmorStand) || !stand.Alive
-                || stand.Code?.Domain != "game" || stand.Code.Path is not ("armorstand" or "armorstand-aged")
+            var pos = entity.Pos;
+            if (!entity.Alive || entity.Code?.Domain != "game"
                 || pos.Dimension != min.dimension || pos.X < min.X || pos.X >= upper.X
                 || pos.Y < min.Y || pos.Y >= upper.Y || pos.Z < min.Z || pos.Z >= upper.Z)
             {
                 continue;
             }
 
-            var snapshot = new EntityArmorStand { Code = stand.Code.Clone() };
+            Type type = entity.GetType();
+            Entity snapshot;
+            if (options.HasFlag(EntityExports.ArmorStands) && type == typeof(EntityArmorStand)
+                && entity.Code.Path is "armorstand" or "armorstand-aged")
+            {
+                snapshot = new EntityArmorStand();
+                CopyArmorStandData(entity, snapshot, schematic);
+            }
+            else if (options.HasFlag(EntityExports.StrawDummies) && type == typeof(EntityStrawDummy)
+                && entity.Code.Path == "strawdummy")
+            {
+                snapshot = new EntityStrawDummy();
+            }
+            else if (options.HasFlag(EntityExports.Rafts) && type == typeof(EntityBoat)
+                && entity.Code.Path.StartsWith("boat-raft-", StringComparison.Ordinal))
+            {
+                if (!IsEmptyRaft(entity))
+                {
+                    skippedRafts++;
+                    continue;
+                }
+
+                snapshot = new EntityBoat();
+            }
+            else
+            {
+                continue;
+            }
+
+            snapshot.Code = entity.Code.Clone();
             snapshot.Pos.SetFrom(pos);
             snapshot.Pos.Motion.Set(0, 0, 0);
             snapshot.PositionBeforeFalling.Set(pos.X, pos.Y, pos.Z);
-            snapshot.WatchedAttributes.SetInt("curPose", stand.WatchedAttributes.GetInt("curPose"));
-            if (stand.WatchedAttributes.GetTreeAttribute("wearablesInv") is { } inventory)
-            {
-                var inventoryCopy = inventory.Clone();
-                if (inventoryCopy.GetTreeAttribute("slots") is { } slots)
-                {
-                    foreach (var slot in slots)
-                    {
-                        if (slot.Value is ItemstackAttribute { value: { } stack })
-                        {
-                            if (!stack.ResolveBlockOrItem(api.World) || stack.Collectible.Code == null)
-                            {
-                                throw new InvalidDataException($"Could not resolve the armor stand equipment in slot {slot.Key}.");
-                            }
-
-                            stack.Collectible.OnStoreCollectibleMappings(api.World, new DummySlot(stack),
-                                schematic.BlockCodes, schematic.ItemCodes);
-                        }
-                    }
-                }
-
-                snapshot.WatchedAttributes.SetAttribute("wearablesInv", inventoryCopy);
-            }
-
-            string className = api.World.ClassRegistry.GetEntityClassName(typeof(EntityArmorStand))
-                ?? throw new InvalidDataException("The vanilla armor stand entity class is unavailable.");
+            string className = api.World.ClassRegistry.GetEntityClassName(type)
+                ?? throw new InvalidDataException($"The entity class for {entity.Code} is unavailable.");
             snapshot.WillExport(origin);
             buffer.Reset();
             writer.Write(className);
             snapshot.ToBytes(writer, forClient: false);
             schematic.Entities.Add(Ascii85.Encode(buffer.ToArray()));
+        }
+
+        return skippedRafts;
+    }
+
+    private static bool IsEmptyRaft(Entity raft)
+    {
+        var seats = raft.GetBehavior<EntityBehaviorSeatable>();
+        var cargo = raft.GetBehavior<EntityBehaviorRideableAccessories>()?.Inventory;
+        var seatData = raft.WatchedAttributes.GetTreeAttribute("seatdata");
+        // A passenger ID can be synchronized before the corresponding entity is loaded.
+        return seats?.Seats != null && !seats.AnyMounted() && cargo?.Empty == true
+            && (seatData == null || !seatData.Any(entry => entry.Value is ITreeAttribute seat
+                && seat.GetLong("passenger") != 0));
+    }
+
+    private void CopyArmorStandData(Entity stand, Entity snapshot, BlockSchematic schematic)
+    {
+        snapshot.WatchedAttributes.SetInt("curPose", stand.WatchedAttributes.GetInt("curPose"));
+        if (stand.WatchedAttributes.GetTreeAttribute("wearablesInv") is { } inventory)
+        {
+            var inventoryCopy = inventory.Clone();
+            if (inventoryCopy.GetTreeAttribute("slots") is { } slots)
+            {
+                foreach (var slot in slots)
+                {
+                    if (slot.Value is ItemstackAttribute { value: { } stack })
+                    {
+                        if (!stack.ResolveBlockOrItem(api.World) || stack.Collectible.Code == null)
+                        {
+                            throw new InvalidDataException($"Could not resolve the armor stand equipment in slot {slot.Key}.");
+                        }
+
+                        stack.Collectible.OnStoreCollectibleMappings(api.World, new DummySlot(stack),
+                            schematic.BlockCodes, schematic.ItemCodes);
+                    }
+                }
+            }
+
+            snapshot.WatchedAttributes.SetAttribute("wearablesInv", inventoryCopy);
         }
     }
 

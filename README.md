@@ -26,6 +26,12 @@ Starting with 0.1.1, add `--armor-stands` to include loaded vanilla armor stands
 
 On Vintage Story 1.22.8, a vanilla armor stand exported from a multiplayer server kept its pose, orientation, and equipment when imported and placed with WorldEdit.
 
+## Export straw dummies and rafts
+
+Starting with 0.1.2, use `.export save MyBuild --straw-dummies` to include loaded vanilla straw dummies, or `.export save MyBuild --rafts` to include empty vanilla rafts. Both options are off by default and can be combined. Include at least one block or fluid in the selection. Rafts with passengers or attachments are skipped.
+
+On Vintage Story 1.22.8, a straw dummy and an empty raft kept their position and orientation after WorldEdit import. The straw dummy could still be picked up, and the raft could still be boarded and steered.
+
 ## Export block and item lists
 
 Run `.export dump blocks` or `.export dump items` to write a TSV file to the same `Exports` folder. Add a domain to filter the list, as in `.export dump blocks game`.
