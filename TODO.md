@@ -7,3 +7,4 @@
 - [x] Add optional export of unoccupied vanilla sailboats. Verified on Vintage Story 1.22.8 that WorldEdit preserved the sail setting, attachments, and chest contents and that the imported sailboat could be boarded and steered.
 - [x] Verify multiplayer export with `--sailboats` on Vintage Story 1.22.8. WorldEdit preserved the sail setting, attachments, and chest contents.
 - [x] Add optional export of unfinished vanilla sailboats with `--boat-construction`. On Vintage Story 1.22.8, WorldEdit preserved the construction stage and wood type of an unfinished oak hull, and construction continued using oak planks.
+- [x] Verify multiplayer export with `--boat-construction` on Vintage Story 1.22.8. The unfinished sailboat kept its construction stage and wood type after WorldEdit import, and construction could continue.

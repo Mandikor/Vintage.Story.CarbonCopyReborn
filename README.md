@@ -48,6 +48,8 @@ Starting with 0.1.4, use `.export save MyBuild --boat-construction` to include u
 
 On Vintage Story 1.22.8, an unfinished oak hull kept its construction stage and wood type after WorldEdit import. Construction continued using oak planks.
 
+An unfinished sailboat exported from a multiplayer server also kept its construction stage and wood type after WorldEdit import and could still be built further.
+
 ## Export block and item lists
 
 Run `.export dump blocks` or `.export dump items` to write a TSV file to the same `Exports` folder. Add a domain to filter the list, as in `.export dump blocks game`.
