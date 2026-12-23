@@ -24,7 +24,7 @@ Exports include blocks, liquids, decorations, and block-entity data available to
 
 Starting with 0.1.1, add `--armor-stands` to include loaded vanilla armor stands, as in `.export save MyBuild --armor-stands`. Include at least one block or fluid in the selection, such as the floor under the stand. Armor stand export is off by default.
 
-On Vintage Story 1.22.8, a vanilla armor stand kept its pose, orientation, and equipment after export and placement with WorldEdit.
+On Vintage Story 1.22.8, a vanilla armor stand exported from a multiplayer server kept its pose, orientation, and equipment when imported and placed with WorldEdit.
 
 ## Export block and item lists
 
