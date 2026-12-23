@@ -1,0 +1,313 @@
+using System;
+using System.IO;
+using System.Linq;
+using Vintagestory.API.Client;
+using Vintagestory.API.Common;
+using Vintagestory.API.Config;
+using Vintagestory.API.Datastructures;
+using Vintagestory.API.MathTools;
+
+namespace CarbonCopy;
+
+internal sealed class CarbonCopyCommand(ICoreClientAPI api)
+{
+    private const int HighlightSlot = 42;
+    private const int MaxSchematicSide = 1024;
+    private BlockPos? start;
+    private BlockPos? end;
+
+    public TextCommandResult Execute(TextCommandCallingArgs args)
+    {
+        string input = ((string?)args[0] ?? "").Trim();
+        int separator = input.IndexOfAny([' ', '\t']);
+        string command = separator < 0 ? input : input[..separator];
+        string argument = separator < 0 ? "" : input[(separator + 1)..].Trim();
+
+        if (api.World?.Player?.Entity == null)
+        {
+            return TextCommandResult.Error("Join a world before using .export.");
+        }
+
+        return command.ToLowerInvariant() switch
+        {
+            "mark" => Mark(argument),
+            "clear" when argument.Length == 0 => Clear(),
+            "save" => Save(argument),
+            "dump" => Dump(argument),
+            _ => TextCommandResult.Error("Usage: .export mark start|end [x+1], mark clear, clear, save [name], or dump blocks|items [domain].")
+        };
+    }
+
+    public void Reset()
+    {
+        start = null;
+        end = null;
+    }
+
+    private TextCommandResult Mark(string argument)
+    {
+        string[] words = argument.ToLowerInvariant().Split([' ', '\t'], StringSplitOptions.RemoveEmptyEntries);
+        if (words is ["clear"])
+        {
+            return Clear();
+        }
+
+        if (words.Length is < 1 or > 2 || words[0] is not ("start" or "end"))
+        {
+            return TextCommandResult.Error("Usage: .export mark start|end [x+1], or .export mark clear.");
+        }
+
+        bool isStart = words[0] == "start";
+        BlockPos playerPosition = api.World.Player.Entity.Pos.AsBlockPos;
+        BlockPos position = playerPosition.Copy();
+        if (words.Length == 2)
+        {
+            string offset = words[1];
+            if (offset.Length < 3 || offset[0] is not ('x' or 'y' or 'z')
+                || offset[1] is not ('+' or '-') || !int.TryParse(offset.AsSpan(1), out int distance))
+            {
+                return TextCommandResult.Error("Use an axis and signed offset, such as x+1 or y-2.");
+            }
+
+            position = ((isStart ? start : end) ?? playerPosition).Copy();
+            try
+            {
+                checked
+                {
+                    if (offset[0] == 'x') position.X += distance;
+                    if (offset[0] == 'y') position.Y += distance;
+                    if (offset[0] == 'z') position.Z += distance;
+                }
+            }
+            catch (OverflowException)
+            {
+                return TextCommandResult.Error("The offset puts the marker outside the world.");
+            }
+        }
+
+        BlockPos? other = isStart ? end : start;
+        if (position.dimension != playerPosition.dimension || (other != null && other.dimension != position.dimension))
+        {
+            return TextCommandResult.Error("Both markers must be in your current dimension. Clear the selection first.");
+        }
+
+        if (!api.World.BlockAccessor.IsValidPos(position))
+        {
+            return TextCommandResult.Error("The marker is outside the world.");
+        }
+
+        if (isStart) start = position;
+        else end = position;
+
+        if (!TryGetBounds(out BlockPos min, out BlockPos max))
+        {
+            return TextCommandResult.Success($"{words[0]} marked at {position}.");
+        }
+
+        // The highlight renderer expects the far corner at the outer edge of the last block.
+        BlockPos outerCorner = max.Copy().Add(1, 1, 1);
+        api.World.HighlightBlocks(api.World.Player, HighlightSlot, [min, outerCorner],
+            EnumHighlightBlocksMode.Absolute, EnumHighlightShape.Cube);
+        return TextCommandResult.Success(
+            $"Selection: {max.X - min.X + 1} × {max.Y - min.Y + 1} × {max.Z - min.Z + 1} blocks.");
+    }
+
+    private bool TryGetBounds(out BlockPos min, out BlockPos max)
+    {
+        min = max = null!;
+        if (start == null || end == null)
+        {
+            return false;
+        }
+
+        min = new BlockPos(Math.Min(start.X, end.X), Math.Min(start.Y, end.Y), Math.Min(start.Z, end.Z), start.dimension);
+        max = new BlockPos(Math.Max(start.X, end.X), Math.Max(start.Y, end.Y), Math.Max(start.Z, end.Z), start.dimension);
+        return true;
+    }
+
+    private TextCommandResult Clear()
+    {
+        Reset();
+        api.World.HighlightBlocks(api.World.Player, HighlightSlot, [],
+            EnumHighlightBlocksMode.Absolute, EnumHighlightShape.Cube);
+        return TextCommandResult.Success("Marks cleared.");
+    }
+
+    private TextCommandResult Save(string name)
+    {
+        if (!TryGetBounds(out BlockPos min, out BlockPos max))
+        {
+            return TextCommandResult.Error("Mark a start and end position before saving.");
+        }
+
+        if (min.dimension != api.World.Player.Entity.Pos.Dimension)
+        {
+            return TextCommandResult.Error("Return to the dimension where you marked the selection.");
+        }
+
+        if (max.X - min.X >= MaxSchematicSide || max.Y - min.Y >= MaxSchematicSide
+            || max.Z - min.Z >= MaxSchematicSide)
+        {
+            return TextCommandResult.Error($"Schematics can be at most {MaxSchematicSide} blocks along each axis.");
+        }
+
+        name = name.Length == 0 ? $"export_{DateTime.UtcNow:yyyyMMdd_HHmmss_fff}" : name;
+        if (name.EndsWith(".json", StringComparison.OrdinalIgnoreCase))
+        {
+            name = name[..^5];
+        }
+
+        if (!IsFileName(name))
+        {
+            return TextCommandResult.Error("Enter a file name without a path.");
+        }
+
+        IBlockAccessor blocks = api.World.BlockAccessor;
+        int chunkSize = GlobalConstants.ChunkSize;
+        BlockPos chunkPos = new(min.dimension);
+        for (int x = min.X / chunkSize; x <= max.X / chunkSize; x++)
+        for (int y = min.Y / chunkSize; y <= max.Y / chunkSize; y++)
+        for (int z = min.Z / chunkSize; z <= max.Z / chunkSize; z++)
+        {
+            chunkPos.Set(x * chunkSize, y * chunkSize, z * chunkSize);
+            if (blocks.GetChunkAtBlockPos(chunkPos) == null)
+            {
+                return TextCommandResult.Error("Part of the selection is outside the loaded chunks. Move closer and retry.");
+            }
+        }
+
+        string path;
+        try
+        {
+            path = Path.Combine(api.GetOrCreateDataPath("Exports"), name + ".json");
+            BlockSchematic schematic = CaptureBlocks(blocks, min, max);
+            if (schematic.BlocksUnpacked.Count == 0)
+            {
+                return TextCommandResult.Error("The selection contains no blocks or fluids.");
+            }
+
+            if (!schematic.Pack(api.World, min))
+            {
+                return TextCommandResult.Error("Could not pack the selected blocks.");
+            }
+
+            // Write beside the destination so a failed export cannot replace an existing schematic.
+            string temporary = Path.Combine(Path.GetDirectoryName(path)!, $".carboncopy-{Guid.NewGuid():N}.json");
+            try
+            {
+                string? error = schematic.Save(temporary);
+                if (error != null)
+                {
+                    return TextCommandResult.Error(error);
+                }
+
+                File.Move(temporary, path, overwrite: true);
+            }
+            finally
+            {
+                File.Delete(temporary);
+            }
+        }
+        catch (Exception ex)
+        {
+            api.Logger.Error(ex);
+            return TextCommandResult.Error($"Could not save the schematic: {ex.Message}");
+        }
+
+        Clear();
+        return TextCommandResult.Success($"Schematic saved to {path}");
+    }
+
+    private static BlockSchematic CaptureBlocks(IBlockAccessor blocks, BlockPos min, BlockPos max)
+    {
+        // AddArea also runs collectible-mapping hooks on standalone entities.
+        // Capture the block layers directly and let BlockSchematic pack the result.
+        BlockSchematic schematic = new() { OriginalPos = min.Copy() };
+        BlockPos position = new(min.dimension);
+        using FastMemoryStream buffer = new();
+        for (int x = min.X; x <= max.X; x++)
+        for (int y = min.Y; y <= max.Y; y++)
+        for (int z = min.Z; z <= max.Z; z++)
+        {
+            position.Set(x, y, z);
+            int solid = blocks.GetBlock(position, BlockLayersAccess.Solid).BlockId;
+            int fluid = blocks.GetBlock(position, BlockLayersAccess.Fluid).BlockId;
+            if (solid == 0 && fluid == 0)
+            {
+                continue;
+            }
+
+            // Packed coordinates are relative to the selection, with no dimension in the keys.
+            BlockPos key = new(x, y, z, 0);
+            schematic.BlocksUnpacked[key] = solid == fluid ? 0 : solid;
+            schematic.FluidsLayerUnpacked[key] = fluid;
+            if (blocks.GetBlockEntity(position) is BlockEntity entity)
+            {
+                schematic.BlockEntitiesUnpacked[key] = schematic.EncodeBlockEntityData(entity, buffer);
+                entity.OnStoreCollectibleMappings(schematic.BlockCodes, schematic.ItemCodes);
+            }
+
+            if (blocks.GetSubDecors(position) is { } decors)
+            {
+                schematic.DecorsUnpacked[key] = decors;
+            }
+        }
+
+        return schematic;
+    }
+
+    private TextCommandResult Dump(string argument)
+    {
+        string[] words = argument.Split([' ', '\t'], StringSplitOptions.RemoveEmptyEntries);
+        string kind = words.Length == 0 ? "blocks" : words[0].ToLowerInvariant();
+        string? domain = words.Length == 2 ? words[1] : null;
+        if (words.Length > 2 || kind is not ("items" or "blocks") || (domain != null && !IsFileName(domain)))
+        {
+            return TextCommandResult.Error("Usage: .export dump blocks|items [domain].");
+        }
+
+        try
+        {
+            string version = GameVersion.ShortGameVersion;
+            string suffix = domain == null ? "" : $"_[{domain}]";
+            string path = Path.Combine(api.GetOrCreateDataPath("Exports"), $"vs_{kind[..^1]}_list_export_{version}{suffix}.tsv");
+            using StreamWriter writer = new(path);
+            if (kind == "blocks")
+            {
+                writer.WriteLine("MC Block Name\tVS Block Name\tVS ID#\tDomain\tMaterial");
+                foreach (Block block in api.World.Blocks.Where(block => IncludeInDump(block, domain)))
+                {
+                    writer.WriteLine($"____\t{block.Code.Path}\t{block.BlockId}\t{block.Code.Domain}\t{block.BlockMaterial}");
+                }
+            }
+            else
+            {
+                writer.WriteLine("MC Item Name\tVS Item Name\tVS ID#\tDomain\tStorage Flags\tMax Stack Size\tC.I. Tabs");
+                foreach (Item item in api.World.Items.Where(item => IncludeInDump(item, domain)))
+                {
+                    string tabs = item.CreativeInventoryTabs == null ? " " : string.Join(",", item.CreativeInventoryTabs);
+                    writer.WriteLine($"____\t{item.Code.Path}\t{item.ItemId}\t{item.Code.Domain}\t{item.StorageFlags}\t{item.MaxStackSize}\t{tabs}");
+                }
+            }
+
+            return TextCommandResult.Success($"List saved to {path}");
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException)
+        {
+            return TextCommandResult.Error($"Could not save the list: {ex.Message}");
+        }
+    }
+
+    private static bool IncludeInDump(CollectibleObject collectible, string? domain)
+    {
+        return collectible.Code is { } code && collectible.Id != 0 && !collectible.IsMissing && code.Path != "unknown"
+            && (domain == null || code.Domain.Equals(domain, StringComparison.OrdinalIgnoreCase));
+    }
+
+    private static bool IsFileName(string name)
+    {
+        return name.Length > 0 && name[^1] is not ('.' or ' ')
+            && name.IndexOfAny(Path.GetInvalidFileNameChars()) < 0
+            && name.IndexOfAny(['/', '\\', ':']) < 0;
+    }
+}

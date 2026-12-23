@@ -1,0 +1,27 @@
+# Carbon Copy Reborn
+
+Carbon Copy Reborn is a client-side mod for Vintage Story that saves selected builds as local WorldEdit schematics. It continues [Melchior's original Carbon Copy](https://mods.vintagestory.at/show/mod/1574).
+
+## Compatibility
+
+Version 0.1.0 was tested on **Vintage Story 1.22.8** in single-player and multiplayer. Chiseled blocks and chests were preserved when the schematics were imported and placed with WorldEdit.
+
+Install the release ZIP in your client's Mods folder. The server does not need Carbon Copy Reborn, and exporting works in Survival.
+
+## Export a build
+
+1. Stand at one corner and run `.export mark start`.
+2. Stand at the opposite corner and run `.export mark end`. The selection includes both corner blocks.
+3. If needed, adjust an existing marker with a signed offset on one axis, such as `.export mark start x+1` or `.export mark end y-1`. Run the mark command without an offset to move that marker to your current position.
+4. Run `.export save MyBuild`. The mod writes `MyBuild.json` to the `Exports` folder in your Vintage Story data directory. Omit the name to generate one automatically.
+5. Load and place the JSON schematic with WorldEdit in the destination world.
+
+Use `.export mark clear` or `.export clear` to reset the selection. A successful export clears it automatically. If the selection includes unloaded chunks, move closer and retry.
+
+Exports include blocks, liquids, decorations, and block-entity data available to your client. Standalone entities such as armor stands are currently excluded.
+
+## Export block and item lists
+
+Run `.export dump blocks` or `.export dump items` to write a TSV file to the same `Exports` folder. Add a domain to filter the list, as in `.export dump blocks game`.
+
+See the [changelog](CHANGELOG.md) for release history.

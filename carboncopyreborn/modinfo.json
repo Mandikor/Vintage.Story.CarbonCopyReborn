@@ -1,0 +1,15 @@
+{
+  "$schema": "https://moddbcdn.vintagestory.at/schema/modinfo.latest.json",
+  "type": "Code",
+  "modid": "carboncopyreborn",
+  "name": "Carbon Copy Reborn",
+  "authors": [
+    "Mandikor"
+  ],
+  "description": "A continuation of Melchior's Carbon Copy Mod.",
+  "version": "0.1.0",
+  "side": "Client",
+  "dependencies": {
+    "game": "1.22.8"
+  }
+}
