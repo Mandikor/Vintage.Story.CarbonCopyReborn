@@ -22,7 +22,8 @@ internal sealed class CarbonCopyCommand(ICoreClientAPI api)
         ArmorStands = 1,
         StrawDummies = 2,
         Rafts = 4,
-        Sailboats = 8
+        Sailboats = 8,
+        BoatConstruction = 16
     }
 
     private BlockPos? start;
@@ -46,7 +47,7 @@ internal sealed class CarbonCopyCommand(ICoreClientAPI api)
             "clear" when argument.Length == 0 => Clear(),
             "save" => Save(argument),
             "dump" => Dump(argument),
-            _ => TextCommandResult.Error("Usage: .export mark start|end [x+1], mark clear, clear, save [name] [--armor-stands] [--straw-dummies] [--rafts] [--sailboats], or dump blocks|items [domain].")
+            _ => TextCommandResult.Error("Usage: .export mark start|end [x+1], mark clear, clear, save [name] [--armor-stands] [--straw-dummies] [--rafts] [--sailboats] [--boat-construction], or dump blocks|items [domain].")
         };
     }
 
@@ -173,6 +174,7 @@ internal sealed class CarbonCopyCommand(ICoreClientAPI api)
                 "--straw-dummies" => EntityExports.StrawDummies,
                 "--rafts" => EntityExports.Rafts,
                 "--sailboats" => EntityExports.Sailboats,
+                "--boat-construction" => EntityExports.BoatConstruction,
                 _ => EntityExports.None
             };
             if (option == EntityExports.None) break;
@@ -210,6 +212,7 @@ internal sealed class CarbonCopyCommand(ICoreClientAPI api)
         int entityCount = 0;
         int skippedRafts = 0;
         int skippedSailboats = 0;
+        int skippedConstruction = 0;
         try
         {
             path = Path.Combine(api.GetOrCreateDataPath("Exports"), name + ".json");
@@ -226,7 +229,7 @@ internal sealed class CarbonCopyCommand(ICoreClientAPI api)
 
             if (entityExports != EntityExports.None)
             {
-                (skippedRafts, skippedSailboats) = CaptureEntities(schematic, min, max, entityExports);
+                (skippedRafts, skippedSailboats, skippedConstruction) = CaptureEntities(schematic, min, max, entityExports);
                 entityCount = schematic.Entities.Count;
             }
 
@@ -257,7 +260,8 @@ internal sealed class CarbonCopyCommand(ICoreClientAPI api)
         string entitySummary = entityExports == EntityExports.None ? "" : $" (entities: {entityCount})";
         string raftSummary = skippedRafts == 0 ? "" : $" Skipped {skippedRafts} raft(s) that could not be verified as empty.";
         string sailboatSummary = skippedSailboats == 0 ? "" : $" Skipped {skippedSailboats} sailboat(s) that could not be verified as unoccupied.";
-        return TextCommandResult.Success($"Schematic saved to {path}{entitySummary}.{raftSummary}{sailboatSummary}");
+        string constructionSummary = skippedConstruction == 0 ? "" : $" Skipped {skippedConstruction} unfinished sailboat(s) during launch or with incomplete construction data.";
+        return TextCommandResult.Success($"Schematic saved to {path}{entitySummary}.{raftSummary}{sailboatSummary}{constructionSummary}");
     }
 
     private static BlockSchematic CaptureBlocks(IBlockAccessor blocks, BlockPos min, BlockPos max)
@@ -298,7 +302,7 @@ internal sealed class CarbonCopyCommand(ICoreClientAPI api)
         return schematic;
     }
 
-    private (int SkippedRafts, int SkippedSailboats) CaptureEntities(
+    private (int SkippedRafts, int SkippedSailboats, int SkippedConstruction) CaptureEntities(
         BlockSchematic schematic, BlockPos min, BlockPos max, EntityExports options)
     {
         BlockPos upper = max.Copy().Add(1, 1, 1);
@@ -307,6 +311,7 @@ internal sealed class CarbonCopyCommand(ICoreClientAPI api)
         using BinaryWriter writer = new(buffer);
         int skippedRafts = 0;
         int skippedSailboats = 0;
+        int skippedConstruction = 0;
         foreach (Entity entity in api.World.LoadedEntities.Values)
         {
             var pos = entity.Pos;
@@ -355,6 +360,20 @@ internal sealed class CarbonCopyCommand(ICoreClientAPI api)
                 snapshot.WatchedAttributes.SetInt("sailPosition", entity.WatchedAttributes.GetInt("sailPosition"));
                 CopyWearables(entity, snapshot, schematic);
             }
+            else if (options.HasFlag(EntityExports.BoatConstruction) && type == typeof(EntityBoatConstruction)
+                && entity.Code.Path.StartsWith("boatconstruction-sailed-", StringComparison.Ordinal))
+            {
+                int stage = entity.WatchedAttributes.GetInt("currentStage");
+                string? wood = entity.WatchedAttributes.GetTreeAttribute("wildcards")?.GetString("wood");
+                if (entity.AnimManager.IsAnimationActive("launch") || stage < 0
+                    || (stage > 0 && string.IsNullOrEmpty(wood)))
+                {
+                    skippedConstruction++;
+                    continue;
+                }
+
+                snapshot = new BoatConstructionSnapshot(stage, wood);
+            }
             else
             {
                 continue;
@@ -373,7 +392,21 @@ internal sealed class CarbonCopyCommand(ICoreClientAPI api)
             schematic.Entities.Add(Ascii85.Encode(buffer.ToArray()));
         }
 
-        return (skippedRafts, skippedSailboats);
+        return (skippedRafts, skippedSailboats, skippedConstruction);
+    }
+
+    // The vanilla serializer writes the controller state back to WatchedAttributes.
+    // This copy is serialized under the source entity's registered vanilla class.
+    private sealed class BoatConstructionSnapshot : EntityBoatConstruction
+    {
+        public BoatConstructionSnapshot(int stage, string? wood)
+        {
+            rcc.CurrentCompletedStage = stage;
+            if (!string.IsNullOrEmpty(wood))
+            {
+                rcc.StoredWildCards["wood"] = wood;
+            }
+        }
     }
 
     private static bool IsEmptyRaft(Entity raft)

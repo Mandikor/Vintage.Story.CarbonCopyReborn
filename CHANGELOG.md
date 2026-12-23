@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.1.4
+
+- Added optional client-side export of unfinished vanilla sailboats with `--boat-construction`, including the construction stage and any selected wood type.
+- Verified on Vintage Story 1.22.8 that an unfinished oak hull kept its construction stage and wood type after WorldEdit import and could be built further using oak planks.
+
 ## 0.1.3 (2026-12-23)
 
 - Added optional client-side export of unoccupied vanilla sailboats with `--sailboats`, including the sail setting, attachments, and cargo available to the client.
