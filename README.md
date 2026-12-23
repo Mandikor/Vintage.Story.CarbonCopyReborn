@@ -28,6 +28,8 @@ Animals and other creatures are always excluded from standalone entity export. V
 
 The skeleton arm (`skeletonarm`), skeleton (`skeletonwithloot`), Library Resonator (`libraryresonator`), and Echo Chamber (`echochamber`) are story objects and are always excluded from export.
 
+Elevator platforms (`EntityElevator`) are always excluded from standalone entity export.
+
 ## Export armor stands
 
 Starting with 0.1.1, add `--armor-stands` to include loaded vanilla armor stands, as in `.export save MyBuild --armor-stands`. Include at least one block or fluid in the selection, such as the floor under the stand. Armor stand export is off by default.
