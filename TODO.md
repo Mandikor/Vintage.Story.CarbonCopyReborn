@@ -1,5 +1,7 @@
 # TODO
 
+Keep Carbon Copy Reborn focused on exporting the selected area as a schematic. Leave import, placement, and rotation to vanilla WorldEdit.
+
 - [x] Verify display cases, shelves, cabinets, and ground storage on Vintage Story 1.22.8. WorldEdit preserved their contents and arrangement at both 0° and 90° rotation.
 - [x] Verify multiplayer exports of display cases, shelves, cabinets, and ground storage on Vintage Story 1.22.8. WorldEdit preserved their contents and arrangement at both 0° and 90° rotation.
 - [x] Verify wall signs, ground signs, and labeled chests on Vintage Story 1.22.8. WorldEdit preserved their text and orientation at both 0° and 90° import rotation.

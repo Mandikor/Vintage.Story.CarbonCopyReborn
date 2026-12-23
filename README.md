@@ -10,6 +10,8 @@ Download the release ZIP from the [Vintage Story Mod DB](https://mods.vintagesto
 
 ## Export a build
 
+Carbon Copy Reborn's role ends when it saves the selected area as a schematic. Vanilla WorldEdit handles import, placement, and rotation.
+
 1. Stand at one corner and run `.export mark start`.
 2. Stand at the opposite corner and run `.export mark end`. The selection includes both corner blocks.
 3. If needed, adjust an existing marker with a signed offset on one axis, such as `.export mark start x+1` or `.export mark end y-1`. Run the mark command without an offset to move that marker to your current position.
