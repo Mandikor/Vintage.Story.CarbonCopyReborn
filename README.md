@@ -20,6 +20,8 @@ Use `.export mark clear` or `.export clear` to reset the selection. A successful
 
 Exports include blocks, liquids, decorations, and block-entity data available to your client.
 
+Animals and other creatures are always excluded from standalone entity export. Vanilla armor stands remain supported through `--armor-stands`.
+
 ## Export armor stands
 
 Starting with 0.1.1, add `--armor-stands` to include loaded vanilla armor stands, as in `.export save MyBuild --armor-stands`. Include at least one block or fluid in the selection, such as the floor under the stand. Armor stand export is off by default.
