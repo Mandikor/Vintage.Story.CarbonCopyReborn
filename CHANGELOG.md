@@ -10,6 +10,7 @@
 - Verified that vanilla signpost text appears on the correct arrows at 0° WorldEdit import rotation. At 90°, the arrows and their text keep their original compass directions while the build rotates. Both results were also verified with signposts exported from a multiplayer server.
 - Carbon Copy Reborn deliberately preserves vanilla signpost behavior when WorldEdit rotates a schematic.
 - Carbon Copy Reborn's role ends when it saves the selected area as a schematic. Vanilla WorldEdit handles import, placement, and rotation.
+- Verified on Vintage Story 1.22.8 that WorldEdit imported doors, trapdoors, and fence gates with the correct orientation and preserved their open or closed state at both 0° and 90°.
 
 ## 0.1.3 (2026-12-23)
 
