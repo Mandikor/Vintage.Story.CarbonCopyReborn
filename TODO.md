@@ -5,6 +5,7 @@
 - [x] Verify wall signs, ground signs, and labeled chests on Vintage Story 1.22.8. WorldEdit preserved their text and orientation at both 0° and 90° import rotation.
 - [x] Verify multiplayer exports of wall signs, ground signs, and labeled chests on Vintage Story 1.22.8. WorldEdit preserved their text and orientation at both 0° and 90° import rotation.
 - [x] Verify vanilla signposts with multiple arrows on Vintage Story 1.22.8. Text matches the correct arrows at 0° import rotation. At 90°, the arrows and their text keep their original compass directions while the build rotates.
+- [x] Verify multiplayer exports of vanilla signposts on Vintage Story 1.22.8. WorldEdit matched text to the correct arrows at 0° and kept the original compass directions of the arrows and their text at 90°.
 
 Keep animals and other creatures excluded from standalone entity export. Continue supporting vanilla armor stands through `--armor-stands`.
 

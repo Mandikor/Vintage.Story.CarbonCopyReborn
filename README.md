@@ -28,7 +28,7 @@ On Vintage Story 1.22.8, WorldEdit also preserved the text and orientation of wa
 
 The same result was verified at both rotations with schematics exported from a multiplayer server.
 
-Vanilla signposts with multiple arrows retain the correct text on each arrow at 0° import rotation. At 90°, the arrows and their text keep their original compass directions while the build rotates.
+Vanilla signposts with multiple arrows retain the correct text on each arrow at 0° import rotation. At 90°, the arrows and their text keep their original compass directions while the build rotates. Both results were also verified with signposts exported from a multiplayer server.
 
 Animals and other creatures are always excluded from standalone entity export. Vanilla armor stands remain supported through `--armor-stands`.
 
