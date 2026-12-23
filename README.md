@@ -32,6 +32,8 @@ Starting with 0.1.2, use `.export save MyBuild --straw-dummies` to include loade
 
 On Vintage Story 1.22.8, a straw dummy and an empty raft kept their position and orientation after WorldEdit import. The straw dummy could still be picked up, and the raft could still be boarded and steered.
 
+Schematics of both entities exported from a multiplayer server were also imported successfully with WorldEdit.
+
 ## Export block and item lists
 
 Run `.export dump blocks` or `.export dump items` to write a TSV file to the same `Exports` folder. Add a domain to filter the list, as in `.export dump blocks game`.
