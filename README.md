@@ -6,7 +6,7 @@ Carbon Copy Reborn is a client-side mod for Vintage Story that saves selected bu
 
 Version 0.1.0 was tested on **Vintage Story 1.22.8** in single-player and multiplayer. Chiseled blocks and chests were preserved when the schematics were imported and placed with WorldEdit.
 
-Install the release ZIP in your client's Mods folder. The server does not need Carbon Copy Reborn, and exporting works in Survival.
+Download the release ZIP from the [Vintage Story Mod DB](https://mods.vintagestory.at/carboncopyreborn) and place it in your client's Mods folder. The server does not need Carbon Copy Reborn, and exporting works in Survival.
 
 ## Export a build
 
