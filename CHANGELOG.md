@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.2.0
+## 0.2.0 (2026-12-24)
 
 - Save schematics and TSV lists in `WorldEdit/Exports` under the active Vintage Story data directory. The folder is created on demand, and earlier exports stay in their original location.
 - Verified in a test world that an export creates both folders when `WorldEdit` is absent and creates the missing `Exports` subfolder when `WorldEdit` already exists. Both exports succeeded.
