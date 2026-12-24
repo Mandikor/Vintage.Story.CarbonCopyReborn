@@ -23,10 +23,14 @@ Single-player testing verified GUI scaling, the colored corner and selection hig
 1. Stand at one corner and run `.export mark start`.
 2. Stand at the opposite corner and run `.export mark end`. The selection includes both corner blocks.
 3. If needed, adjust an existing marker with a signed offset on one axis, such as `.export mark start x+1` or `.export mark end y-1`. Run the mark command without an offset to move that marker to your current position.
-4. Run `.export save MyBuild`. The mod writes `MyBuild.json` to the `Exports` folder in your Vintage Story data directory. Omit the name to generate one automatically.
+4. Run `.export save MyBuild`. The mod writes `MyBuild.json` to `WorldEdit/Exports` inside your active Vintage Story data directory. Omit the name to generate one automatically.
 5. Load and place the JSON schematic with WorldEdit in the destination world.
 
 Use `.export mark clear` or `.export clear` to reset the selection. A successful export clears it automatically. If the selection includes unloaded chunks, move closer and retry.
+
+The dialog and chat commands create `WorldEdit/Exports` on demand. Earlier exports remain in the old `Exports` folder. The mod uses the game's selected language, with English as the fallback.
+
+In a Vintage Story 1.22.8 test world, both **Save schematic** and `.export save` wrote valid schematic JSON files to the same `WorldEdit/Exports` folder. All dialog text was fully visible in German and English, with no clipping or missing characters.
 
 Exports include blocks, liquids, decorations, and block-entity data available to your client.
 
@@ -82,7 +86,7 @@ An unfinished sailboat exported from a multiplayer server also kept its construc
 
 ## Export block and item lists
 
-Run `.export dump blocks` or `.export dump items` to write a TSV file to the same `Exports` folder. Add a domain to filter the list, as in `.export dump blocks game`.
+Run `.export dump blocks` or `.export dump items` to write a TSV file to the same `WorldEdit/Exports` folder. Add a domain to filter the list, as in `.export dump blocks game`.
 
 See the [changelog](CHANGELOG.md) for release history.
 

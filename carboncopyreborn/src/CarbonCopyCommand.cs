@@ -15,6 +15,10 @@ internal sealed class CarbonCopyCommand(ICoreClientAPI api)
 {
     private const int HighlightSlot = 42;
     private const int MaxSchematicSide = 1024;
+    internal const string ExportFolder = "WorldEdit/Exports";
+    internal const string Usage = ".export mark start|end [x+1], mark clear, clear, save [name], dump blocks|items [domain]";
+
+    private string GetExportDirectory() => api.GetOrCreateDataPath(ExportFolder);
 
     private BlockPos? start;
     private BlockPos? end;
@@ -34,7 +38,7 @@ internal sealed class CarbonCopyCommand(ICoreClientAPI api)
 
         if (api.World?.Player?.Entity == null)
         {
-            return TextCommandResult.Error("Join a world before using .export.");
+            return TextCommandResult.Error(Lang.Get("carboncopyreborn:join-world", ".export"));
         }
 
         return command.ToLowerInvariant() switch
@@ -43,7 +47,7 @@ internal sealed class CarbonCopyCommand(ICoreClientAPI api)
             "clear" when argument.Length == 0 => Clear(),
             "save" => Save(argument),
             "dump" => Dump(argument),
-            _ => TextCommandResult.Error(Lang.Get("carboncopyreborn:command-usage"))
+            _ => TextCommandResult.Error(Lang.Get("carboncopyreborn:command-usage", Usage))
         };
     }
 
@@ -63,7 +67,7 @@ internal sealed class CarbonCopyCommand(ICoreClientAPI api)
 
         if (words.Length is < 1 or > 2 || words[0] is not ("start" or "end"))
         {
-            return TextCommandResult.Error("Usage: .export mark start|end [x+1], or .export mark clear.");
+            return TextCommandResult.Error(Lang.Get("carboncopyreborn:mark-usage", ".export mark start|end [x+1], .export mark clear"));
         }
 
         bool isStart = words[0] == "start";
@@ -76,7 +80,7 @@ internal sealed class CarbonCopyCommand(ICoreClientAPI api)
         if (offset.Length < 3 || offset[0] is not ('x' or 'y' or 'z')
             || offset[1] is not ('+' or '-') || !int.TryParse(offset.AsSpan(1), out int distance))
         {
-            return TextCommandResult.Error("Use an axis and signed offset, such as x+1 or y-2.");
+            return TextCommandResult.Error(Lang.Get("carboncopyreborn:invalid-offset", "x+1", "y-2"));
         }
 
         return ShiftCorner(isStart, offset[0], distance);
@@ -124,10 +128,11 @@ internal sealed class CarbonCopyCommand(ICoreClientAPI api)
         SelectionChanged?.Invoke();
         if (GetSelectionSize() is not { } size)
         {
-            return TextCommandResult.Success($"{(isStart ? "start" : "end")} marked at {position}.");
+            string corner = Lang.Get(isStart ? "carboncopyreborn:start" : "carboncopyreborn:end");
+            return TextCommandResult.Success(Lang.Get("carboncopyreborn:marked", corner, position));
         }
 
-        return TextCommandResult.Success($"Selection: {size.X} × {size.Y} × {size.Z} blocks.");
+        return TextCommandResult.Success(Lang.Get("carboncopyreborn:selection", size.X, size.Y, size.Z));
     }
 
     private void RefreshHighlights()
@@ -172,7 +177,7 @@ internal sealed class CarbonCopyCommand(ICoreClientAPI api)
         Reset();
         RefreshHighlights();
         SelectionChanged?.Invoke();
-        return TextCommandResult.Success("Marks cleared.");
+        return TextCommandResult.Success(Lang.Get("carboncopyreborn:cleared"));
     }
 
     public TextCommandResult Save(string name)
@@ -226,7 +231,6 @@ internal sealed class CarbonCopyCommand(ICoreClientAPI api)
         int skippedConstruction;
         try
         {
-            path = Path.Combine(api.GetOrCreateDataPath("Exports"), name + ".json");
             BlockSchematic schematic = CaptureBlocks(blocks, min, max);
             if (schematic.BlocksUnpacked.Count == 0)
             {
@@ -240,6 +244,7 @@ internal sealed class CarbonCopyCommand(ICoreClientAPI api)
 
             (skippedRafts, skippedSailboats, skippedConstruction) = CaptureEntities(schematic, min, max);
             entityCount = schematic.Entities.Count;
+            path = Path.Combine(GetExportDirectory(), name + ".json");
 
             // Write beside the destination so a failed export cannot replace an existing schematic.
             string temporary = Path.Combine(Path.GetDirectoryName(path)!, $".carboncopy-{Guid.NewGuid():N}.json");
@@ -248,7 +253,7 @@ internal sealed class CarbonCopyCommand(ICoreClientAPI api)
                 string? error = schematic.Save(temporary);
                 if (error != null)
                 {
-                    return TextCommandResult.Error(error);
+                    throw new IOException(error);
                 }
 
                 File.Move(temporary, path, overwrite: true);
@@ -261,7 +266,7 @@ internal sealed class CarbonCopyCommand(ICoreClientAPI api)
         catch (Exception ex)
         {
             api.Logger.Error(ex);
-            return TextCommandResult.Error(Lang.Get("carboncopyreborn:save-failed", ex.Message));
+            return TextCommandResult.Error(Lang.Get("carboncopyreborn:save-failed", ExportFolder));
         }
 
         Clear();
@@ -481,18 +486,18 @@ internal sealed class CarbonCopyCommand(ICoreClientAPI api)
         string? domain = words.Length == 2 ? words[1] : null;
         if (words.Length > 2 || kind is not ("items" or "blocks") || (domain != null && !IsFileName(domain)))
         {
-            return TextCommandResult.Error("Usage: .export dump blocks|items [domain].");
+            return TextCommandResult.Error(Lang.Get("carboncopyreborn:dump-usage", ".export dump blocks|items [domain]"));
         }
 
         try
         {
             string version = GameVersion.ShortGameVersion;
             string suffix = domain == null ? "" : $"_[{domain}]";
-            string path = Path.Combine(api.GetOrCreateDataPath("Exports"), $"vs_{kind[..^1]}_list_export_{version}{suffix}.tsv");
+            string path = Path.Combine(GetExportDirectory(), $"vs_{kind[..^1]}_list_export_{version}{suffix}.tsv");
             using StreamWriter writer = new(path);
             if (kind == "blocks")
             {
-                writer.WriteLine("MC Block Name\tVS Block Name\tVS ID#\tDomain\tMaterial");
+                writer.WriteLine(Lang.Get("carboncopyreborn:block-columns"));
                 foreach (Block block in api.World.Blocks.Where(block => IncludeInDump(block, domain)))
                 {
                     writer.WriteLine($"____\t{block.Code.Path}\t{block.BlockId}\t{block.Code.Domain}\t{block.BlockMaterial}");
@@ -500,7 +505,7 @@ internal sealed class CarbonCopyCommand(ICoreClientAPI api)
             }
             else
             {
-                writer.WriteLine("MC Item Name\tVS Item Name\tVS ID#\tDomain\tStorage Flags\tMax Stack Size\tC.I. Tabs");
+                writer.WriteLine(Lang.Get("carboncopyreborn:item-columns"));
                 foreach (Item item in api.World.Items.Where(item => IncludeInDump(item, domain)))
                 {
                     string tabs = item.CreativeInventoryTabs == null ? " " : string.Join(",", item.CreativeInventoryTabs);
@@ -508,11 +513,12 @@ internal sealed class CarbonCopyCommand(ICoreClientAPI api)
                 }
             }
 
-            return TextCommandResult.Success($"List saved to {path}");
+            return TextCommandResult.Success(Lang.Get("carboncopyreborn:dump-saved", path));
         }
-        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException)
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException or System.Security.SecurityException)
         {
-            return TextCommandResult.Error($"Could not save the list: {ex.Message}");
+            api.Logger.Error(ex);
+            return TextCommandResult.Error(Lang.Get("carboncopyreborn:dump-failed", ExportFolder));
         }
     }
 

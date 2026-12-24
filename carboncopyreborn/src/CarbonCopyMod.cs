@@ -17,8 +17,8 @@ public sealed class CarbonCopyMod : ModSystem
         client = api;
         command = new CarbonCopyCommand(api);
         api.ChatCommands.Create("export")
-            .WithDescription("Mark a region and save it locally as a WorldEdit schematic.")
-            .WithArgs(api.ChatCommands.Parsers.OptionalAll("mark, clear, save or dump"))
+            .WithDescription(Lang.Get("carboncopyreborn:command-description", CarbonCopyCommand.ExportFolder))
+            .WithArgs(api.ChatCommands.Parsers.OptionalAll("mark|clear|save|dump"))
             .HandleWith(command.Execute);
         api.Input.RegisterHotKey(CarbonCopyDialog.Hotkey, Lang.Get("carboncopyreborn:hotkey"),
             GlKeys.C, HotkeyType.GUIOrOtherControls, ctrlPressed: true, shiftPressed: true);

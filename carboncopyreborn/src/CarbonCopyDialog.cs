@@ -59,7 +59,7 @@ internal sealed class CarbonCopyDialog : GuiDialog
 
     private void ComposeDialog()
     {
-        var panel = ElementBounds.Fixed(0, 0, 424, 374);
+        var panel = ElementBounds.Fixed(0, 0, 496, 421);
         var composer = capi.Gui.CreateCompo(Hotkey, ElementStdBounds.AutosizedMainDialog
                 .WithAlignment(EnumDialogArea.CenterMiddle))
             .AddShadedDialogBG(panel, false, 0, 0.62f)
@@ -67,18 +67,19 @@ internal sealed class CarbonCopyDialog : GuiDialog
             .BeginChildElements(panel);
 
         AddCorner(composer, true, 14);
-        AddCorner(composer, false, 222);
+        AddCorner(composer, false, 262);
         composer
-            .AddStaticText(T("coordinates"), CairoFont.WhiteSmallText(), ElementBounds.Fixed(14, 183, 396, 18))
-            .AddDynamicText("", CairoFont.WhiteSmallText(), ElementBounds.Fixed(14, 207, 278, 34), "size")
-            .AddSmallButton(T("reset"), () => Apply(command.Clear()), ElementBounds.Fixed(296, 207, 114, 25))
-            .AddStaticText(T("name"), CairoFont.WhiteSmallText(), ElementBounds.Fixed(14, 248, 223, 17))
-            .AddTextInput(ElementBounds.Fixed(14, 267, 223, 26), null, CairoFont.WhiteSmallText(), "name")
-            .AddSmallButton(T("save"), Save, ElementBounds.Fixed(246, 267, 164, 26));
+            .AddStaticText(T("coordinates"), CairoFont.WhiteSmallText(), ElementBounds.Fixed(14, 183, 468, 21))
+            .AddDynamicText("", CairoFont.WhiteSmallText(), ElementBounds.Fixed(14, 207, 316, 42), "size")
+            .AddSmallButton(T("reset"), () => Apply(command.Clear()), ElementBounds.Fixed(344, 207, 138, 25))
+            .AddStaticText(T("name"), CairoFont.WhiteSmallText(), ElementBounds.Fixed(14, 252, 235, 21))
+            .AddTextInput(ElementBounds.Fixed(14, 274, 235, 26), null, CairoFont.WhiteSmallText(), "name")
+            .AddSmallButton(T("save"), Save, ElementBounds.Fixed(261, 274, 221, 26));
 
         SingleComposer = composer
-            .AddStaticText(T("included-entities"), CairoFont.WhiteSmallText(), ElementBounds.Fixed(14, 303, 396, 19))
-            .AddDynamicText("", CairoFont.WhiteSmallText(), ElementBounds.Fixed(14, 325, 396, 44), "message")
+            .AddStaticText(T("export-folder", CarbonCopyCommand.ExportFolder), CairoFont.WhiteSmallText(), ElementBounds.Fixed(14, 310, 468, 20))
+            .AddStaticText(T("included-entities"), CairoFont.WhiteSmallText(), ElementBounds.Fixed(14, 333, 468, 35))
+            .AddDynamicText("", CairoFont.WhiteSmallText(), ElementBounds.Fixed(14, 370, 468, 47), "message")
             .EndChildElements()
             .Compose();
     }
@@ -87,10 +88,10 @@ internal sealed class CarbonCopyDialog : GuiDialog
     {
         var heading = CairoFont.WhiteSmallText().WithColor(isStart ? [1, 0.54, 0.54, 1] : [0.48, 0.74, 1, 1]);
         composer
-            .AddStaticText(T(isStart ? "start" : "end"), heading, ElementBounds.Fixed(x, 35, 188, 18))
+            .AddStaticText(T(isStart ? "start" : "end"), heading, ElementBounds.Fixed(x, 35, 220, 22))
             .AddSmallButton(T("set-here"), () => Apply(command.MarkPlayerPosition(isStart)),
-                ElementBounds.Fixed(x, 57, 108, 24))
-            .AddDynamicText("", CairoFont.WhiteSmallText(), ElementBounds.Fixed(x + 114, 62, 82, 19), CornerKey(isStart));
+                ElementBounds.Fixed(x, 57, 124, 24))
+            .AddDynamicText("", CairoFont.WhiteSmallText(), ElementBounds.Fixed(x + 130, 62, 96, 24), CornerKey(isStart));
 
         int y = 88;
         foreach (char axis in "xyz")

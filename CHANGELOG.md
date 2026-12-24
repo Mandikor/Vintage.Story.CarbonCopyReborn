@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+- Save schematics and TSV lists in `WorldEdit/Exports` under the active Vintage Story data directory. The folder is created on demand, and earlier exports stay in their original location.
+- Localized the selection dialog, command help, export messages, and list headers for all languages listed by Vintage Story 1.22.8. Added Romanian, which ships with the game as a language asset, and kept English as the fallback.
+- Verified in a Vintage Story 1.22.8 test world that the dialog and `.export save` both write valid schematic JSON to `WorldEdit/Exports`. Checked the dialog in German and English for clipped text and missing characters. All text displayed in full in both languages.
+
 ## 0.1.5 (2026-12-24)
 
 - Added a native selection dialog with a rebindable shortcut, editable corner coordinates, colored world highlights, and selection dimensions. The dialog shares its selection with `.export`.
