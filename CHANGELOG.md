@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.2.1 (2026-12-24)
+
+- Added a mod icon for Carbon Copy Reborn in Vintage Story's mod list.
+
 ## 0.2.0 (2026-12-24)
 
 - Save schematics and TSV lists in `WorldEdit/Exports` under the active Vintage Story data directory. The folder is created on demand, and earlier exports stay in their original location.
