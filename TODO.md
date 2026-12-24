@@ -22,6 +22,17 @@ Keep the skeleton arm (`skeletonarm`), skeleton (`skeletonwithloot`), Library Re
 
 Keep elevator platforms (`EntityElevator`), Creative test ships (`EntityTestShip`), and dropped items (`EntityItem`) excluded from standalone entity export.
 
+## Completed tests for `24c7307`
+
+All planned checks for this development snapshot passed on Vintage Story 1.22.8.
+
+- [x] Verify that the first export creates `WorldEdit/Exports` when `WorldEdit` is absent and creates `Exports` when only the subfolder is absent.
+- [x] Export valid schematics to `WorldEdit/Exports` from the dialog and with `.export save`. Verify that multiplayer exports use the client's local export folder and that WorldEdit imports the schematics in single-player and multiplayer.
+- [x] Verify that a directory blocking the intended file path triggers a dialog error and preserves the selection. Removing the obstruction allowed the same selection to export successfully. No matching error entry was found in the client or server logs.
+- [x] Export block and item TSV lists with and without the `game` filter. With Paxel loaded, the filter removed all 13 `paxel` block entries and 42 `paxel` item entries while preserving every `game` row.
+- [x] Validate the JSON, translation keys, and placeholders in all 34 language files. Verify full dialog text with no clipping or missing characters in German and English.
+- [x] Verify that the local test ZIP built from `040fc07` contains `carboncopyreborn.dll`, `modinfo.json`, and all 34 language files. Install the mod from that ZIP and successfully export a schematic. Commit `24c7307` updates only the documentation for this verification.
+
 ## Historical entity export tests
 
 These checks were completed before version 0.1.5 made entity export automatic and removed the optional flags.
