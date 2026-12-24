@@ -15,16 +15,6 @@ internal sealed class CarbonCopyCommand(ICoreClientAPI api)
 {
     private const int HighlightSlot = 42;
     private const int MaxSchematicSide = 1024;
-    [Flags]
-    internal enum EntityExports
-    {
-        None = 0,
-        ArmorStands = 1,
-        StrawDummies = 2,
-        Rafts = 4,
-        Sailboats = 8,
-        BoatConstruction = 16
-    }
 
     private BlockPos? start;
     private BlockPos? end;
@@ -53,7 +43,7 @@ internal sealed class CarbonCopyCommand(ICoreClientAPI api)
             "clear" when argument.Length == 0 => Clear(),
             "save" => Save(argument),
             "dump" => Dump(argument),
-            _ => TextCommandResult.Error("Usage: .export mark start|end [x+1], mark clear, clear, save [name] [--armor-stands] [--straw-dummies] [--rafts] [--sailboats] [--boat-construction], or dump blocks|items [domain].")
+            _ => TextCommandResult.Error(Lang.Get("carboncopyreborn:command-usage"))
         };
     }
 
@@ -185,31 +175,7 @@ internal sealed class CarbonCopyCommand(ICoreClientAPI api)
         return TextCommandResult.Success("Marks cleared.");
     }
 
-    private TextCommandResult Save(string name)
-    {
-        EntityExports entityExports = EntityExports.None;
-        while (name.Length > 0)
-        {
-            int separator = name.LastIndexOfAny([' ', '\t']);
-            EntityExports option = name[(separator + 1)..].ToLowerInvariant() switch
-            {
-                "--armor-stands" => EntityExports.ArmorStands,
-                "--straw-dummies" => EntityExports.StrawDummies,
-                "--rafts" => EntityExports.Rafts,
-                "--sailboats" => EntityExports.Sailboats,
-                "--boat-construction" => EntityExports.BoatConstruction,
-                _ => EntityExports.None
-            };
-            if (option == EntityExports.None) break;
-
-            entityExports |= option;
-            name = name[..(separator + 1)].TrimEnd();
-        }
-
-        return Save(name, entityExports);
-    }
-
-    public TextCommandResult Save(string name, EntityExports entityExports)
+    public TextCommandResult Save(string name)
     {
         if (!TryGetBounds(out BlockPos min, out BlockPos max))
         {
@@ -254,10 +220,10 @@ internal sealed class CarbonCopyCommand(ICoreClientAPI api)
         }
 
         string path;
-        int entityCount = 0;
-        int skippedRafts = 0;
-        int skippedSailboats = 0;
-        int skippedConstruction = 0;
+        int entityCount;
+        int skippedRafts;
+        int skippedSailboats;
+        int skippedConstruction;
         try
         {
             path = Path.Combine(api.GetOrCreateDataPath("Exports"), name + ".json");
@@ -272,11 +238,8 @@ internal sealed class CarbonCopyCommand(ICoreClientAPI api)
                 return TextCommandResult.Error(Lang.Get("carboncopyreborn:pack-failed"));
             }
 
-            if (entityExports != EntityExports.None)
-            {
-                (skippedRafts, skippedSailboats, skippedConstruction) = CaptureEntities(schematic, min, max, entityExports);
-                entityCount = schematic.Entities.Count;
-            }
+            (skippedRafts, skippedSailboats, skippedConstruction) = CaptureEntities(schematic, min, max);
+            entityCount = schematic.Entities.Count;
 
             // Write beside the destination so a failed export cannot replace an existing schematic.
             string temporary = Path.Combine(Path.GetDirectoryName(path)!, $".carboncopy-{Guid.NewGuid():N}.json");
@@ -303,8 +266,7 @@ internal sealed class CarbonCopyCommand(ICoreClientAPI api)
 
         Clear();
         string summary = Lang.Get("carboncopyreborn:save-path", path);
-        if (entityExports != EntityExports.None)
-            summary += " " + Lang.Get("carboncopyreborn:entity-count", entityCount);
+        summary += " " + Lang.Get("carboncopyreborn:entity-count", entityCount);
         if (skippedRafts != 0)
             summary += " " + Lang.Get("carboncopyreborn:skipped-rafts", skippedRafts);
         if (skippedSailboats != 0)
@@ -356,7 +318,7 @@ internal sealed class CarbonCopyCommand(ICoreClientAPI api)
     }
 
     private (int SkippedRafts, int SkippedSailboats, int SkippedConstruction) CaptureEntities(
-        BlockSchematic schematic, BlockPos min, BlockPos max, EntityExports options)
+        BlockSchematic schematic, BlockPos min, BlockPos max)
     {
         BlockPos upper = max.Copy().Add(1, 1, 1);
         BlockPos origin = min.Copy().Add(schematic.PackedOffset.X, schematic.PackedOffset.Y, schematic.PackedOffset.Z);
@@ -377,19 +339,19 @@ internal sealed class CarbonCopyCommand(ICoreClientAPI api)
 
             Type type = entity.GetType();
             Entity snapshot;
-            if (options.HasFlag(EntityExports.ArmorStands) && type == typeof(EntityArmorStand)
+            if (type == typeof(EntityArmorStand)
                 && entity.Code.Path is "armorstand" or "armorstand-aged")
             {
                 snapshot = new EntityArmorStand();
                 snapshot.WatchedAttributes.SetInt("curPose", entity.WatchedAttributes.GetInt("curPose"));
                 CopyWearables(entity, snapshot, schematic);
             }
-            else if (options.HasFlag(EntityExports.StrawDummies) && type == typeof(EntityStrawDummy)
+            else if (type == typeof(EntityStrawDummy)
                 && entity.Code.Path == "strawdummy")
             {
                 snapshot = new EntityStrawDummy();
             }
-            else if (options.HasFlag(EntityExports.Rafts) && type == typeof(EntityBoat)
+            else if (type == typeof(EntityBoat)
                 && entity.Code.Path.StartsWith("boat-raft-", StringComparison.Ordinal))
             {
                 if (!IsEmptyRaft(entity))
@@ -400,7 +362,7 @@ internal sealed class CarbonCopyCommand(ICoreClientAPI api)
 
                 snapshot = new EntityBoat();
             }
-            else if (options.HasFlag(EntityExports.Sailboats) && type == typeof(EntityBoat)
+            else if (type == typeof(EntityBoat)
                 && entity.Code.Path.StartsWith("boat-sailed-", StringComparison.Ordinal))
             {
                 if (!IsUnoccupiedBoat(entity))
@@ -413,7 +375,7 @@ internal sealed class CarbonCopyCommand(ICoreClientAPI api)
                 snapshot.WatchedAttributes.SetInt("sailPosition", entity.WatchedAttributes.GetInt("sailPosition"));
                 CopyWearables(entity, snapshot, schematic);
             }
-            else if (options.HasFlag(EntityExports.BoatConstruction) && type == typeof(EntityBoatConstruction)
+            else if (type == typeof(EntityBoatConstruction)
                 && entity.Code.Path.StartsWith("boatconstruction-sailed-", StringComparison.Ordinal))
             {
                 int stage = entity.WatchedAttributes.GetInt("currentStage");

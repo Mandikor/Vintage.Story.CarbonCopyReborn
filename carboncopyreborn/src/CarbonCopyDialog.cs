@@ -4,7 +4,6 @@ using Vintagestory.API.Client;
 using Vintagestory.API.Common;
 using Vintagestory.API.Config;
 using Vintagestory.API.MathTools;
-using static CarbonCopy.CarbonCopyCommand;
 
 namespace CarbonCopy;
 
@@ -12,7 +11,6 @@ internal sealed class CarbonCopyDialog : GuiDialog
 {
     public const string Hotkey = "carboncopyreborn-selection";
     private readonly CarbonCopyCommand command;
-    private EntityExports options;
     private bool refreshing;
     private string? editingField;
     private bool invalidCoordinate;
@@ -61,7 +59,7 @@ internal sealed class CarbonCopyDialog : GuiDialog
 
     private void ComposeDialog()
     {
-        var panel = ElementBounds.Fixed(0, 0, 424, 407);
+        var panel = ElementBounds.Fixed(0, 0, 424, 374);
         var composer = capi.Gui.CreateCompo(Hotkey, ElementStdBounds.AutosizedMainDialog
                 .WithAlignment(EnumDialogArea.CenterMiddle))
             .AddShadedDialogBG(panel, false, 0, 0.62f)
@@ -78,14 +76,9 @@ internal sealed class CarbonCopyDialog : GuiDialog
             .AddTextInput(ElementBounds.Fixed(14, 267, 223, 26), null, CairoFont.WhiteSmallText(), "name")
             .AddSmallButton(T("save"), Save, ElementBounds.Fixed(246, 267, 164, 26));
 
-        AddOption(composer, EntityExports.ArmorStands, "armor-stands", 14, 302);
-        AddOption(composer, EntityExports.StrawDummies, "straw-dummies", 145, 302);
-        AddOption(composer, EntityExports.Rafts, "rafts", 286, 302);
-        AddOption(composer, EntityExports.Sailboats, "sailboats", 14, 329);
-        AddOption(composer, EntityExports.BoatConstruction, "boat-construction", 145, 329);
-
         SingleComposer = composer
-            .AddDynamicText("", CairoFont.WhiteSmallText(), ElementBounds.Fixed(14, 358, 396, 44), "message")
+            .AddStaticText(T("included-entities"), CairoFont.WhiteSmallText(), ElementBounds.Fixed(14, 303, 396, 19))
+            .AddDynamicText("", CairoFont.WhiteSmallText(), ElementBounds.Fixed(14, 325, 396, 44), "message")
             .EndChildElements()
             .Compose();
     }
@@ -111,14 +104,6 @@ internal sealed class CarbonCopyDialog : GuiDialog
                 .AddSmallButton("+", () => Apply(command.ShiftCorner(isStart, axis, 1)), ElementBounds.Fixed(x + 159, y, 27, 25));
             y += 30;
         }
-    }
-
-    private void AddOption(GuiComposer composer, EntityExports option, string label, int x, int y)
-    {
-        composer
-            .AddSwitch(on => options = on ? options | option : options & ~option,
-                ElementBounds.Fixed(x, y, 17, 17), label, 17, 2)
-            .AddStaticText(T(label), CairoFont.WhiteSmallText(), ElementBounds.Fixed(x + 22, y, 210, 19));
     }
 
     private static string CornerKey(bool isStart) => isStart ? "start" : "end";
@@ -233,7 +218,7 @@ internal sealed class CarbonCopyDialog : GuiDialog
             return true;
         }
 
-        var result = command.Save(SingleComposer.GetTextInput("name").GetText(), options);
+        var result = command.Save(SingleComposer.GetTextInput("name").GetText());
         if (result.Status == EnumCommandStatus.Success)
         {
             capi.ShowChatMessage(result.StatusMessage);

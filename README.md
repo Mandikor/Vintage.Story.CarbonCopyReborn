@@ -14,9 +14,9 @@ Carbon Copy Reborn's role ends when it saves the selected area as a schematic. V
 
 Press **Ctrl+Shift+C** to open or close the selection dialog. You can rebind the shortcut in the game's controls settings. Set the red and blue corners at your current position, type coordinates, or use the minus and plus buttons to move each corner one block. The dialog uses the same coordinates as the vanilla coordinate HUD. X and Z are relative to the world spawn, and Y is absolute.
 
-Enter an optional export name, select any entities to include, and click **Save schematic**. The dialog and the chat commands below share the same selection, which persists while the dialog is closed.
+Enter an optional export name and click **Save schematic**. The dialog and the chat commands below share the same selection, which persists while the dialog is closed. Both include supported entities automatically.
 
-In single-player, the selection dialog was tested successfully, including GUI scaling, the colored corner and selection highlights, and exporting a schematic and importing it with WorldEdit. Multiplayer testing of the selection dialog is still pending.
+Single-player testing verified GUI scaling, the colored corner and selection highlights, and WorldEdit import of a mixed schematic exported through the dialog with blocks and all five supported entity types. Multiplayer testing of the dialog and automatic entity export is still pending.
 
 1. Stand at one corner and run `.export mark start`.
 2. Stand at the opposite corner and run `.export mark end`. The selection includes both corner blocks.
@@ -42,7 +42,7 @@ On Vintage Story 1.22.8, WorldEdit imported doors, trapdoors, and fence gates wi
 
 Both rotations were also verified with schematics exported from a multiplayer server.
 
-Animals and other creatures are always excluded from standalone entity export. Vanilla armor stands remain supported through `--armor-stands`.
+Animals and other creatures are always excluded from standalone entity export.
 
 The skeleton arm (`skeletonarm`), skeleton (`skeletonwithloot`), Library Resonator (`libraryresonator`), and Echo Chamber (`echochamber`) are story objects and are always excluded from export.
 
@@ -50,13 +50,13 @@ Elevator platforms (`EntityElevator`), Creative test ships (`EntityTestShip`), a
 
 ## Export armor stands
 
-Starting with 0.1.1, add `--armor-stands` to include loaded vanilla armor stands, as in `.export save MyBuild --armor-stands`. Include at least one block or fluid in the selection, such as the floor under the stand. Armor stand export is off by default.
+Exports automatically include loaded vanilla armor stands inside the selection. Include at least one block or fluid, such as the floor under the stand. This requirement applies to all standalone entities.
 
 On Vintage Story 1.22.8, a vanilla armor stand exported from a multiplayer server kept its pose, orientation, and equipment when imported and placed with WorldEdit.
 
 ## Export straw dummies and rafts
 
-Starting with 0.1.2, use `.export save MyBuild --straw-dummies` to include loaded vanilla straw dummies, or `.export save MyBuild --rafts` to include empty vanilla rafts. Both options are off by default and can be combined. Include at least one block or fluid in the selection. Rafts with passengers or attachments are skipped.
+Exports automatically include loaded vanilla straw dummies and empty vanilla rafts. Rafts with passengers or attachments are skipped.
 
 On Vintage Story 1.22.8, a straw dummy and an empty raft kept their position and orientation after WorldEdit import. The straw dummy could still be picked up, and the raft could still be boarded and steered.
 
@@ -64,7 +64,7 @@ Schematics of both entities exported from a multiplayer server were also importe
 
 ## Export sailboats
 
-Starting with 0.1.3, use `.export save MyBuild --sailboats` to include unoccupied vanilla sailboats. Include water or another block in the selection. The option is off by default and includes the sail setting, attachments, and cargo available to the client.
+Exports automatically include loaded, unoccupied vanilla sailboats, including the sail setting, attachments, and cargo available to the client.
 
 On Vintage Story 1.22.8, a sailboat kept its sail setting, attachments, and chest contents after WorldEdit import. It could still be boarded and steered.
 
@@ -72,7 +72,7 @@ A sailboat exported from a multiplayer server also retained its sail setting, at
 
 ## Export unfinished sailboats
 
-Starting with 0.1.4, use `.export save MyBuild --boat-construction` to include unfinished vanilla sailboats. Include at least one block or fluid in the selection, such as part of the shore. The option is off by default and preserves the construction stage and any selected wood type. Boats being launched are skipped.
+Exports automatically include loaded unfinished vanilla sailboats and preserve the construction stage and any selected wood type. Boats being launched or with incomplete construction data are skipped.
 
 On Vintage Story 1.22.8, an unfinished oak hull kept its construction stage and wood type after WorldEdit import. Construction continued using oak planks.
 

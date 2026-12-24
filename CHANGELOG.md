@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- Both the selection dialog and `.export save [name]` now automatically include loaded vanilla armor stands, straw dummies, empty rafts, unoccupied sailboats, and eligible unfinished sailboats in the selection.
+- Removed the entity export flags and the corresponding dialog switches. Existing entity exclusions and chunk-loading requirements still apply.
+
 ## 0.1.4 (2026-12-23)
 
 - Added optional client-side export of unfinished vanilla sailboats with `--boat-construction`, including the construction stage and any selected wood type.
