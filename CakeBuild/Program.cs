@@ -95,20 +95,40 @@ namespace CakeBuild
     {
         public override void Run(BuildContext context)
         {
-            context.EnsureDirectoryExists("../Releases");
-            context.CleanDirectory("../Releases");
-            context.EnsureDirectoryExists($"../Releases/{context.Name}");
-            context.CopyFiles($"../{BuildContext.ProjectName}/bin/{context.BuildConfiguration}/Mods/mod/publish/*", $"../Releases/{context.Name}");
-            if (context.DirectoryExists($"../{BuildContext.ProjectName}/assets"))
+            string releaseDirectory = Path.GetFullPath("../Releases", context.Environment.WorkingDirectory.FullPath);
+            string archiveName = $"{context.Name}_v{context.Version}.zip";
+            string archivePath = Path.Combine(releaseDirectory, archiveName);
+            if (File.Exists(archivePath))
             {
-                context.CopyDirectory($"../{BuildContext.ProjectName}/assets", $"../Releases/{context.Name}/assets");
+                throw new IOException($"Release ZIP already exists: {archivePath}. Move it before packaging this version again.");
             }
-            context.CopyFile($"../{BuildContext.ProjectName}/modinfo.json", $"../Releases/{context.Name}/modinfo.json");
-            if (context.FileExists($"../{BuildContext.ProjectName}/modicon.png"))
+
+            Directory.CreateDirectory(releaseDirectory);
+            string stagingName = $".package-{Guid.NewGuid():N}";
+            DirectoryInfo staging = Directory.CreateDirectory(Path.Combine(releaseDirectory, stagingName));
+            string stagedArchive = Path.Combine(releaseDirectory, stagingName + ".zip");
+            try
             {
-                context.CopyFile($"../{BuildContext.ProjectName}/modicon.png", $"../Releases/{context.Name}/modicon.png");
+                string source = $"../{BuildContext.ProjectName}";
+                context.CopyFiles($"{source}/bin/{context.BuildConfiguration}/Mods/mod/publish/*", staging.FullName);
+                if (context.DirectoryExists($"{source}/assets"))
+                {
+                    context.CopyDirectory($"{source}/assets", Path.Combine(staging.FullName, "assets"));
+                }
+                context.CopyFile($"{source}/modinfo.json", Path.Combine(staging.FullName, "modinfo.json"));
+                if (context.FileExists($"{source}/modicon.png"))
+                {
+                    context.CopyFile($"{source}/modicon.png", Path.Combine(staging.FullName, "modicon.png"));
+                }
+
+                context.Zip(staging.FullName, stagedArchive);
+                File.Move(stagedArchive, archivePath, overwrite: false);
             }
-            context.Zip($"../Releases/{context.Name}", $"../Releases/{context.Name}_v{context.Version}.zip");
+            finally
+            {
+                File.Delete(stagedArchive);
+                staging.Delete(recursive: true);
+            }
         }
     }
 
