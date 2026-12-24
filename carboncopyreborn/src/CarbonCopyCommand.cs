@@ -16,7 +16,7 @@ internal sealed class CarbonCopyCommand(ICoreClientAPI api)
     private const int HighlightSlot = 42;
     private const int MaxSchematicSide = 1024;
     [Flags]
-    private enum EntityExports
+    internal enum EntityExports
     {
         None = 0,
         ArmorStands = 1,
@@ -28,6 +28,12 @@ internal sealed class CarbonCopyCommand(ICoreClientAPI api)
 
     private BlockPos? start;
     private BlockPos? end;
+
+    public event Action? SelectionChanged;
+
+    public BlockPos? GetCorner(bool isStart) => (isStart ? start : end)?.Copy();
+
+    private BlockPos PlayerPosition => api.World.Player.Entity.Pos.AsBlockPos;
 
     public TextCommandResult Execute(TextCommandCallingArgs args)
     {
@@ -71,58 +77,91 @@ internal sealed class CarbonCopyCommand(ICoreClientAPI api)
         }
 
         bool isStart = words[0] == "start";
-        BlockPos playerPosition = api.World.Player.Entity.Pos.AsBlockPos;
-        BlockPos position = playerPosition.Copy();
-        if (words.Length == 2)
+        if (words.Length == 1)
         {
-            string offset = words[1];
-            if (offset.Length < 3 || offset[0] is not ('x' or 'y' or 'z')
-                || offset[1] is not ('+' or '-') || !int.TryParse(offset.AsSpan(1), out int distance))
-            {
-                return TextCommandResult.Error("Use an axis and signed offset, such as x+1 or y-2.");
-            }
-
-            position = ((isStart ? start : end) ?? playerPosition).Copy();
-            try
-            {
-                checked
-                {
-                    if (offset[0] == 'x') position.X += distance;
-                    if (offset[0] == 'y') position.Y += distance;
-                    if (offset[0] == 'z') position.Z += distance;
-                }
-            }
-            catch (OverflowException)
-            {
-                return TextCommandResult.Error("The offset puts the marker outside the world.");
-            }
+            return MarkPlayerPosition(isStart);
         }
 
-        BlockPos? other = isStart ? end : start;
-        if (position.dimension != playerPosition.dimension || (other != null && other.dimension != position.dimension))
+        string offset = words[1];
+        if (offset.Length < 3 || offset[0] is not ('x' or 'y' or 'z')
+            || offset[1] is not ('+' or '-') || !int.TryParse(offset.AsSpan(1), out int distance))
         {
-            return TextCommandResult.Error("Both markers must be in your current dimension. Clear the selection first.");
+            return TextCommandResult.Error("Use an axis and signed offset, such as x+1 or y-2.");
+        }
+
+        return ShiftCorner(isStart, offset[0], distance);
+    }
+
+    public TextCommandResult MarkPlayerPosition(bool isStart) => SetCorner(isStart, PlayerPosition);
+
+    public TextCommandResult ShiftCorner(bool isStart, char axis, int distance)
+    {
+        BlockPos position = GetCorner(isStart) ?? PlayerPosition;
+        try
+        {
+            checked
+            {
+                if (axis == 'x') position.X += distance;
+                if (axis == 'y') position.Y += distance;
+                if (axis == 'z') position.Z += distance;
+            }
+        }
+        catch (OverflowException)
+        {
+            return TextCommandResult.Error(Lang.Get("carboncopyreborn:outside-world"));
+        }
+
+        return SetCorner(isStart, position);
+    }
+
+    public TextCommandResult SetCorner(bool isStart, BlockPos position)
+    {
+        BlockPos? other = isStart ? end : start;
+        if (position.dimension != PlayerPosition.dimension || (other != null && other.dimension != position.dimension))
+        {
+            return TextCommandResult.Error(Lang.Get("carboncopyreborn:mark-dimension"));
         }
 
         if (!api.World.BlockAccessor.IsValidPos(position))
         {
-            return TextCommandResult.Error("The marker is outside the world.");
+            return TextCommandResult.Error(Lang.Get("carboncopyreborn:outside-world"));
         }
 
         if (isStart) start = position;
         else end = position;
 
-        if (!TryGetBounds(out BlockPos min, out BlockPos max))
+        RefreshHighlights();
+        SelectionChanged?.Invoke();
+        if (GetSelectionSize() is not { } size)
         {
-            return TextCommandResult.Success($"{words[0]} marked at {position}.");
+            return TextCommandResult.Success($"{(isStart ? "start" : "end")} marked at {position}.");
         }
 
+        return TextCommandResult.Success($"Selection: {size.X} × {size.Y} × {size.Z} blocks.");
+    }
+
+    private void RefreshHighlights()
+    {
         // The highlight renderer expects the far corner at the outer edge of the last block.
-        BlockPos outerCorner = max.Copy().Add(1, 1, 1);
-        api.World.HighlightBlocks(api.World.Player, HighlightSlot, [min, outerCorner],
+        api.World.HighlightBlocks(api.World.Player, HighlightSlot,
+            TryGetBounds(out BlockPos min, out BlockPos max) ? [min, max.Copy().Add(1, 1, 1)] : [],
+            [ColorUtil.ToRgba(50, 75, 205, 255)], EnumHighlightBlocksMode.Absolute, EnumHighlightShape.Cube);
+        HighlightCorner(HighlightSlot + 1, start, ColorUtil.ToRgba(175, 65, 65, 255));
+        HighlightCorner(HighlightSlot + 2, end, ColorUtil.ToRgba(175, 255, 145, 55));
+    }
+
+    private void HighlightCorner(int slot, BlockPos? position, int color)
+    {
+        api.World.HighlightBlocks(api.World.Player, slot,
+            position == null ? [] : [position, position.Copy().Add(1, 1, 1)], [color],
             EnumHighlightBlocksMode.Absolute, EnumHighlightShape.Cube);
-        return TextCommandResult.Success(
-            $"Selection: {max.X - min.X + 1} × {max.Y - min.Y + 1} × {max.Z - min.Z + 1} blocks.");
+    }
+
+    public Vec3i? GetSelectionSize()
+    {
+        return TryGetBounds(out BlockPos min, out BlockPos max)
+            ? new Vec3i(max.X - min.X + 1, max.Y - min.Y + 1, max.Z - min.Z + 1)
+            : null;
     }
 
     private bool TryGetBounds(out BlockPos min, out BlockPos max)
@@ -138,32 +177,16 @@ internal sealed class CarbonCopyCommand(ICoreClientAPI api)
         return true;
     }
 
-    private TextCommandResult Clear()
+    public TextCommandResult Clear()
     {
         Reset();
-        api.World.HighlightBlocks(api.World.Player, HighlightSlot, [],
-            EnumHighlightBlocksMode.Absolute, EnumHighlightShape.Cube);
+        RefreshHighlights();
+        SelectionChanged?.Invoke();
         return TextCommandResult.Success("Marks cleared.");
     }
 
     private TextCommandResult Save(string name)
     {
-        if (!TryGetBounds(out BlockPos min, out BlockPos max))
-        {
-            return TextCommandResult.Error("Mark a start and end position before saving.");
-        }
-
-        if (min.dimension != api.World.Player.Entity.Pos.Dimension)
-        {
-            return TextCommandResult.Error("Return to the dimension where you marked the selection.");
-        }
-
-        if (max.X - min.X >= MaxSchematicSide || max.Y - min.Y >= MaxSchematicSide
-            || max.Z - min.Z >= MaxSchematicSide)
-        {
-            return TextCommandResult.Error($"Schematics can be at most {MaxSchematicSide} blocks along each axis.");
-        }
-
         EntityExports entityExports = EntityExports.None;
         while (name.Length > 0)
         {
@@ -183,6 +206,28 @@ internal sealed class CarbonCopyCommand(ICoreClientAPI api)
             name = name[..(separator + 1)].TrimEnd();
         }
 
+        return Save(name, entityExports);
+    }
+
+    public TextCommandResult Save(string name, EntityExports entityExports)
+    {
+        if (!TryGetBounds(out BlockPos min, out BlockPos max))
+        {
+            return TextCommandResult.Error(Lang.Get("carboncopyreborn:missing-corners"));
+        }
+
+        if (min.dimension != api.World.Player.Entity.Pos.Dimension)
+        {
+            return TextCommandResult.Error(Lang.Get("carboncopyreborn:save-dimension"));
+        }
+
+        if (max.X - min.X >= MaxSchematicSide || max.Y - min.Y >= MaxSchematicSide
+            || max.Z - min.Z >= MaxSchematicSide)
+        {
+            return TextCommandResult.Error(Lang.Get("carboncopyreborn:max-side", MaxSchematicSide));
+        }
+
+        name = name.Trim();
         name = name.Length == 0 ? $"export_{DateTime.UtcNow:yyyyMMdd_HHmmss_fff}" : name;
         if (name.EndsWith(".json", StringComparison.OrdinalIgnoreCase))
         {
@@ -191,20 +236,20 @@ internal sealed class CarbonCopyCommand(ICoreClientAPI api)
 
         if (!IsFileName(name))
         {
-            return TextCommandResult.Error("Enter a file name without a path.");
+            return TextCommandResult.Error(Lang.Get("carboncopyreborn:invalid-name"));
         }
 
         IBlockAccessor blocks = api.World.BlockAccessor;
         int chunkSize = GlobalConstants.ChunkSize;
         BlockPos chunkPos = new(min.dimension);
-        for (int x = min.X / chunkSize; x <= max.X / chunkSize; x++)
-        for (int y = min.Y / chunkSize; y <= max.Y / chunkSize; y++)
-        for (int z = min.Z / chunkSize; z <= max.Z / chunkSize; z++)
+        for (int x = ChunkIndex(min.X, chunkSize); x <= ChunkIndex(max.X, chunkSize); x++)
+        for (int y = ChunkIndex(min.Y, chunkSize); y <= ChunkIndex(max.Y, chunkSize); y++)
+        for (int z = ChunkIndex(min.Z, chunkSize); z <= ChunkIndex(max.Z, chunkSize); z++)
         {
             chunkPos.Set(x * chunkSize, y * chunkSize, z * chunkSize);
             if (blocks.GetChunkAtBlockPos(chunkPos) == null)
             {
-                return TextCommandResult.Error("Part of the selection is outside the loaded chunks. Move closer and retry.");
+                return TextCommandResult.Error(Lang.Get("carboncopyreborn:unloaded"));
             }
         }
 
@@ -219,12 +264,12 @@ internal sealed class CarbonCopyCommand(ICoreClientAPI api)
             BlockSchematic schematic = CaptureBlocks(blocks, min, max);
             if (schematic.BlocksUnpacked.Count == 0)
             {
-                return TextCommandResult.Error("The selection contains no blocks or fluids.");
+                return TextCommandResult.Error(Lang.Get("carboncopyreborn:empty"));
             }
 
             if (!schematic.Pack(api.World, min))
             {
-                return TextCommandResult.Error("Could not pack the selected blocks.");
+                return TextCommandResult.Error(Lang.Get("carboncopyreborn:pack-failed"));
             }
 
             if (entityExports != EntityExports.None)
@@ -253,16 +298,24 @@ internal sealed class CarbonCopyCommand(ICoreClientAPI api)
         catch (Exception ex)
         {
             api.Logger.Error(ex);
-            return TextCommandResult.Error($"Could not save the schematic: {ex.Message}");
+            return TextCommandResult.Error(Lang.Get("carboncopyreborn:save-failed", ex.Message));
         }
 
         Clear();
-        string entitySummary = entityExports == EntityExports.None ? "" : $" (entities: {entityCount})";
-        string raftSummary = skippedRafts == 0 ? "" : $" Skipped {skippedRafts} raft(s) that could not be verified as empty.";
-        string sailboatSummary = skippedSailboats == 0 ? "" : $" Skipped {skippedSailboats} sailboat(s) that could not be verified as unoccupied.";
-        string constructionSummary = skippedConstruction == 0 ? "" : $" Skipped {skippedConstruction} unfinished sailboat(s) during launch or with incomplete construction data.";
-        return TextCommandResult.Success($"Schematic saved to {path}{entitySummary}.{raftSummary}{sailboatSummary}{constructionSummary}");
+        string summary = Lang.Get("carboncopyreborn:save-path", path);
+        if (entityExports != EntityExports.None)
+            summary += " " + Lang.Get("carboncopyreborn:entity-count", entityCount);
+        if (skippedRafts != 0)
+            summary += " " + Lang.Get("carboncopyreborn:skipped-rafts", skippedRafts);
+        if (skippedSailboats != 0)
+            summary += " " + Lang.Get("carboncopyreborn:skipped-sailboats", skippedSailboats);
+        if (skippedConstruction != 0)
+            summary += " " + Lang.Get("carboncopyreborn:skipped-construction", skippedConstruction);
+        return TextCommandResult.Success(summary);
     }
+
+    private static int ChunkIndex(int coordinate, int chunkSize) =>
+        (int)Math.Floor((double)coordinate / chunkSize);
 
     private static BlockSchematic CaptureBlocks(IBlockAccessor blocks, BlockPos min, BlockPos max)
     {

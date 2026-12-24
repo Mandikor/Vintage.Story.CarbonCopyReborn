@@ -12,6 +12,12 @@ Download the release ZIP from the [Vintage Story Mod DB](https://mods.vintagesto
 
 Carbon Copy Reborn's role ends when it saves the selected area as a schematic. Vanilla WorldEdit handles import, placement, and rotation.
 
+Press **Ctrl+Shift+C** to open or close the selection dialog. You can rebind the shortcut in the game's controls settings. Set the red and blue corners at your current position, type coordinates, or use the minus and plus buttons to move each corner one block. The dialog uses the same coordinates as the vanilla coordinate HUD. X and Z are relative to the world spawn, and Y is absolute.
+
+Enter an optional export name, select any entities to include, and click **Save schematic**. The dialog and the chat commands below share the same selection, which persists while the dialog is closed.
+
+In single-player, the selection dialog was tested successfully, including GUI scaling, the colored corner and selection highlights, and exporting a schematic and importing it with WorldEdit. Multiplayer testing of the selection dialog is still pending.
+
 1. Stand at one corner and run `.export mark start`.
 2. Stand at the opposite corner and run `.export mark end`. The selection includes both corner blocks.
 3. If needed, adjust an existing marker with a signed offset on one axis, such as `.export mark start x+1` or `.export mark end y-1`. Run the mark command without an offset to move that marker to your current position.

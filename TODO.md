@@ -2,6 +2,9 @@
 
 Keep Carbon Copy Reborn focused on exporting the selected area as a schematic. Leave import, placement, and rotation to vanilla WorldEdit.
 
+- [x] Verify the selection dialog in single-player, including dialog controls, GUI scaling, both corner highlights, the selection box, and schematic export followed by WorldEdit import.
+- [ ] Verify the selection dialog in multiplayer. Check that the dialog and `.export` share the selection, that the highlights update, and that a schematic exported from a server can be imported with WorldEdit.
+
 - [x] Verify display cases, shelves, cabinets, and ground storage on Vintage Story 1.22.8. WorldEdit preserved their contents and arrangement at both 0° and 90° rotation.
 - [x] Verify multiplayer exports of display cases, shelves, cabinets, and ground storage on Vintage Story 1.22.8. WorldEdit preserved their contents and arrangement at both 0° and 90° rotation.
 - [x] Verify wall signs, ground signs, and labeled chests on Vintage Story 1.22.8. WorldEdit preserved their text and orientation at both 0° and 90° import rotation.
