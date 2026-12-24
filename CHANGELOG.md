@@ -6,6 +6,7 @@
 - Localized the selection dialog, command help, export messages, and list headers for all languages listed by Vintage Story 1.22.8. Added Romanian, which ships with the game as a language asset, and kept English as the fallback.
 - Verified in a Vintage Story 1.22.8 test world that the dialog and `.export save` both write valid schematic JSON to `WorldEdit/Exports`. Checked the dialog in German and English for clipped text and missing characters. All text displayed in full in both languages.
 - Verified WorldEdit import from `WorldEdit/Exports` in single-player and multiplayer on Vintage Story 1.22.8.
+- Verified block and item TSV exports to `WorldEdit/Exports` on Vintage Story 1.22.8, both without a filter and with the `game` filter. Filtering out entries from other domains still needs testing.
 
 ## 0.1.5 (2026-12-24)
 
