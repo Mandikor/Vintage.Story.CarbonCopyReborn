@@ -1,9 +1,12 @@
 # Changelog
 
-## Unreleased
+## 0.1.5
 
+- Added a native selection dialog with a rebindable shortcut, editable corner coordinates, colored world highlights, and selection dimensions. The dialog shares its selection with `.export`.
+- Localized the dialog in English and German.
 - Both the selection dialog and `.export save [name]` now automatically include loaded vanilla armor stands, straw dummies, empty rafts, unoccupied sailboats, and eligible unfinished sailboats in the selection.
-- Removed the entity export flags and the corresponding dialog switches. Existing entity exclusions and chunk-loading requirements still apply.
+- Removed the entity export flags. Existing entity exclusions and chunk-loading requirements still apply.
+- Verified mixed schematic export and WorldEdit import in single-player and multiplayer on Vintage Story 1.22.8.
 
 ## 0.1.4 (2026-12-23)
 
