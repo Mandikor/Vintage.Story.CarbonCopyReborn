@@ -30,3 +30,8 @@ Keep elevator platforms (`EntityElevator`), Creative test ships (`EntityTestShip
 - [x] Verify multiplayer export with `--sailboats` on Vintage Story 1.22.8. WorldEdit preserved the sail setting, attachments, and chest contents.
 - [x] Add optional export of unfinished vanilla sailboats with `--boat-construction`. On Vintage Story 1.22.8, WorldEdit preserved the construction stage and wood type of an unfinished oak hull, and construction continued using oak planks.
 - [x] Verify multiplayer export with `--boat-construction` on Vintage Story 1.22.8. The unfinished sailboat kept its construction stage and wood type after WorldEdit import, and construction could continue.
+
+## Release packaging
+
+- [x] Verify in an isolated checkout that CakeBuild creates `carboncopyreborn_v0.1.5.zip` with the mod DLL, metadata, and both language files.
+- [x] Verify that packaging preserves existing release ZIPs. Older archives retained their checksums, and a second run for version 0.1.5 stopped with an error and preserved the existing archive.
