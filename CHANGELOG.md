@@ -9,6 +9,7 @@
 - Verified that multiplayer exports are saved in the client's local `WorldEdit/Exports` folder on Vintage Story 1.22.8. Verified WorldEdit import from that folder in single-player and multiplayer.
 - Verified that a blocked schematic file path shows an error and preserves the selection. After removing the obstruction, retrying with the same selection saved a valid schematic. No matching error entry was found in the client or server logs.
 - Verified block and item TSV exports to `WorldEdit/Exports` on Vintage Story 1.22.8, both without a filter and with the `game` filter. With Paxel loaded, the filter excluded all 13 `paxel` block entries and 42 `paxel` item entries while preserving every `game` row.
+- Verified that the local test ZIP built from `040fc07` contains the mod DLL, `modinfo.json`, and all 34 language files. A schematic export from the mod installed using that ZIP succeeded on Vintage Story 1.22.8.
 
 ## 0.1.5 (2026-12-24)
 

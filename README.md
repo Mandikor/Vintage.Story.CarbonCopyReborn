@@ -108,6 +108,8 @@ dotnet run --project CakeBuild/CakeBuild.csproj -- --target=Package --configurat
 
 CakeBuild writes `Releases/carboncopyreborn_v<version>.zip` and preserves existing ZIPs. If the destination ZIP already exists, packaging stops with an error. Rename or move that ZIP before rebuilding the same version.
 
+The local test ZIP built from commit `040fc07` contained `carboncopyreborn.dll`, `modinfo.json`, and all 34 language files. The mod installed from that ZIP exported a schematic successfully on Vintage Story 1.22.8.
+
 ## AI assistance disclosure
 
 I used AI assistance to analyze the original code, port it to Vintage Story 1.22.8, and prepare the release text. I personally tested schematic export and WorldEdit import in single-player and multiplayer.
