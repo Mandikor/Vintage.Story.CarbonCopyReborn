@@ -16,11 +16,15 @@ Keep Carbon Copy Reborn focused on exporting the selected area as a schematic. L
 - [x] Verify multiplayer exports of doors, trapdoors, and fence gates on Vintage Story 1.22.8. WorldEdit imported them with the correct orientation and preserved their open or closed state at both 0° and 90°.
 - Keep vanilla signpost behavior for rotated WorldEdit imports. Arrows and their text retain their original compass directions.
 
-Keep animals and other creatures excluded from standalone entity export. Continue supporting vanilla armor stands through `--armor-stands`.
+The selection dialog and `.export save [name]` automatically include supported vanilla entities inside the selection: loaded armor stands, straw dummies, empty rafts, unoccupied sailboats, and eligible unfinished sailboats. Keep animals and other creatures excluded from standalone entity export.
 
 Keep the skeleton arm (`skeletonarm`), skeleton (`skeletonwithloot`), Library Resonator (`libraryresonator`), and Echo Chamber (`echochamber`) excluded from export because they are part of the vanilla story.
 
 Keep elevator platforms (`EntityElevator`), Creative test ships (`EntityTestShip`), and dropped items (`EntityItem`) excluded from standalone entity export.
+
+## Historical entity export tests
+
+These checks were completed before version 0.1.5 made entity export automatic and removed the optional flags.
 
 - [x] Add optional client-side export of vanilla armor stands. Verified on Vintage Story 1.22.8 that a vanilla armor stand kept its pose, orientation, and equipment when placed with WorldEdit.
 - [x] Verify multiplayer armor stand export on Vintage Story 1.22.8. The stand retained its pose, orientation, and equipment when imported and placed with WorldEdit.
