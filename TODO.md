@@ -56,6 +56,13 @@ Preparation for 0.2.0 was complete as of `8e2c600`. The final English release no
 - [x] Add the release date to the changelog, tag the release commit as `v0.2.0`, and publish the verified ZIP with the approved English release notes on GitHub. The uploaded ZIP matches the tested local ZIP by SHA-256. [GitHub release](https://github.com/Mandikor/Vintage.Story.CarbonCopyReborn/releases/tag/v0.2.0)
 - [x] Publish 0.2.0 on the Vintage Story Mod DB. The Mod DB download matches the verified GitHub ZIP by SHA-256. [Vintage Story Mod DB](https://mods.vintagestory.at/carboncopyreborn)
 
+## Post-release mod icon verification
+
+- [x] Build a separate local test ZIP from `74b4c17`. Verify that `modicon.png` is at the ZIP root and matches the file in the commit. The packaged version is 0.2.0.
+- [x] Install the mod from the test ZIP and verify that the mod icon displays correctly in Vintage Story.
+
+The existing 0.2.0 release ZIP and published release were preserved.
+
 ## Release packaging for 0.1.5
 
 - [x] Verify in an isolated checkout that CakeBuild creates `carboncopyreborn_v0.1.5.zip` with the mod DLL, metadata, and both language files.
