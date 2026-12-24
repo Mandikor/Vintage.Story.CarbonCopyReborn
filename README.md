@@ -16,7 +16,7 @@ Press **Ctrl+Shift+C** to open or close the selection dialog. You can rebind the
 
 Enter an optional export name and click **Save schematic**. The dialog and the chat commands below share the same selection, which persists while the dialog is closed. Both include supported entities automatically.
 
-Single-player testing verified GUI scaling, the colored corner and selection highlights, and WorldEdit import of a mixed schematic exported through the dialog with blocks and all five supported entity types. Multiplayer testing of the dialog and automatic entity export is still pending.
+Single-player testing verified GUI scaling, the colored corner and selection highlights, and WorldEdit import of a mixed schematic exported through the dialog with blocks and all five supported entity types. Multiplayer testing confirmed that the dialog and `.export` use the same selection and that a mixed selection could be exported from a server and imported with WorldEdit.
 
 1. Stand at one corner and run `.export mark start`.
 2. Stand at the opposite corner and run `.export mark end`. The selection includes both corner blocks.
