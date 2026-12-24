@@ -84,6 +84,16 @@ Run `.export dump blocks` or `.export dump items` to write a TSV file to the sam
 
 See the [changelog](CHANGELOG.md) for release history.
 
+## Build a release ZIP
+
+Set `VINTAGE_STORY` to your Vintage Story installation folder and run this command from the repository root.
+
+```sh
+dotnet run --project CakeBuild/CakeBuild.csproj -- --target=Package --configuration=Release
+```
+
+CakeBuild writes `Releases/carboncopyreborn_v<version>.zip` and preserves existing ZIPs. If a ZIP for the current version already exists, packaging stops with an error. Move that ZIP out of `Releases` before rebuilding the same version.
+
 ## AI assistance disclosure
 
 I used AI assistance to analyze the original code, port it to Vintage Story 1.22.8, and prepare the release text. I personally tested schematic export and WorldEdit import in single-player and multiplayer.
