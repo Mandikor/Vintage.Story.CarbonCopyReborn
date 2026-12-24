@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.1.5
+## 0.1.5 (2026-12-24)
 
 - Added a native selection dialog with a rebindable shortcut, editable corner coordinates, colored world highlights, and selection dimensions. The dialog shares its selection with `.export`.
 - Localized the dialog in English and German.
