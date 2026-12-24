@@ -39,3 +39,4 @@ These checks were completed before version 0.1.5 made entity export automatic an
 
 - [x] Verify in an isolated checkout that CakeBuild creates `carboncopyreborn_v0.1.5.zip` with the mod DLL, metadata, and both language files.
 - [x] Verify that packaging preserves existing release ZIPs. Older archives retained their checksums, and a second run for version 0.1.5 stopped with an error and preserved the existing archive.
+- [x] Confirm that version 0.1.5 is available with the English release notes on both platforms. Both downloads match the tested ZIP's SHA-256 checksum. [GitHub release](https://github.com/Mandikor/Vintage.Story.CarbonCopyReborn/releases/tag/v0.1.5) · [Vintage Story Mod DB](https://mods.vintagestory.at/carboncopyreborn)
