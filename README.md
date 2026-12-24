@@ -32,6 +32,8 @@ The dialog and chat commands create `WorldEdit/Exports` on demand. Earlier expor
 
 In a Vintage Story 1.22.8 test world, both **Save schematic** and `.export save` wrote valid schematic JSON files to the same `WorldEdit/Exports` folder. All dialog text was fully visible in German and English, with no clipping or missing characters.
 
+WorldEdit successfully imported schematics from `WorldEdit/Exports` in both single-player and multiplayer on Vintage Story 1.22.8.
+
 Exports include blocks, liquids, decorations, and block-entity data available to your client.
 
 On Vintage Story 1.22.8, WorldEdit preserved the contents and arrangement of display cases, shelves, cabinets, and ground storage when importing schematics at both 0° and 90° rotation.
