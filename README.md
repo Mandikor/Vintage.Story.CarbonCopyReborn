@@ -34,7 +34,7 @@ In the test world, exporting created both folders when `WorldEdit` was absent. W
 
 In a Vintage Story 1.22.8 test world, both **Save schematic** and `.export save` wrote valid schematic JSON files to the same `WorldEdit/Exports` folder. All dialog text was fully visible in German and English, with no clipping or missing characters.
 
-WorldEdit successfully imported schematics from `WorldEdit/Exports` in both single-player and multiplayer on Vintage Story 1.22.8.
+Multiplayer exports were also verified on Vintage Story 1.22.8. The schematics were saved in `WorldEdit/Exports` under the client's local data directory. WorldEdit successfully imported schematics from that folder in both single-player and multiplayer.
 
 In the test world, a directory at the intended schematic file path blocked the export. The dialog showed an error and retained the selection. After the directory was removed, retrying with the same selection wrote a valid schematic JSON file. No matching error entry was found in the client or server logs.
 
