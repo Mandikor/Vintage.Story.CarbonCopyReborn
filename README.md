@@ -90,7 +90,7 @@ An unfinished sailboat exported from a multiplayer server also kept its construc
 
 Run `.export dump blocks` or `.export dump items` to write a TSV file to the same `WorldEdit/Exports` folder. Add a domain to filter the list, as in `.export dump blocks game`.
 
-On Vintage Story 1.22.8, both commands wrote valid TSV files with no filter and with the `game` filter. Both unfiltered lists contained only `game` entries, so excluding entries from other domains still needs testing.
+On Vintage Story 1.22.8, both commands wrote valid TSV files with no filter and with the `game` filter. With Paxel loaded, the `game` filter excluded 13 `paxel` block entries and 42 `paxel` item entries. Both filtered files matched the `game` rows of their unfiltered lists exactly.
 
 See the [changelog](CHANGELOG.md) for release history.
 
