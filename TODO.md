@@ -48,7 +48,7 @@ These checks were completed before version 0.1.5 made entity export automatic an
 
 ## Planned 0.2.0 release checklist from `19224ce`
 
-The planned tests are complete, and the final English release notes are approved and saved locally as `Releases/carboncopyreborn_19224ce_release-notes.md`.
+Preparation for 0.2.0 is complete as of `8e2c600`. The planned development tests and the export test from the verified local test ZIP passed. The final English release notes are approved and saved locally as `Releases/carboncopyreborn_19224ce_release-notes.md`. The remaining release steps are listed below. The mod version is still 0.1.5.
 
 - [ ] Update `carboncopyreborn/modinfo.json` to `0.2.0` and move the unreleased changelog entries under that version and release date.
 - [ ] Build the final ZIP with CakeBuild under the new version and preserve existing archives. Check that the ZIP contains the mod DLL, the correct version in `modinfo.json`, and all 34 language files.
