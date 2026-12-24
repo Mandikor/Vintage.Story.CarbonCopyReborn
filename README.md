@@ -16,6 +16,8 @@ Press **Ctrl+Shift+C** to open or close the selection dialog. You can rebind the
 
 Enter an optional export name and click **Save schematic**. The dialog and the chat commands below share the same selection, which persists while the dialog is closed. Both include supported entities automatically.
 
+Version 0.1.5 removed the entity export flags from `.export save [name]`. Update older commands by removing those flags.
+
 Single-player testing verified GUI scaling, the colored corner and selection highlights, and WorldEdit import of a mixed schematic exported through the dialog with blocks and all five supported entity types. Multiplayer testing confirmed that the dialog and `.export` use the same selection and that a mixed selection could be exported from a server and imported with WorldEdit.
 
 1. Stand at one corner and run `.export mark start`.
@@ -92,7 +94,7 @@ Set `VINTAGE_STORY` to your Vintage Story installation folder and run this comma
 dotnet run --project CakeBuild/CakeBuild.csproj -- --target=Package --configuration=Release
 ```
 
-CakeBuild writes `Releases/carboncopyreborn_v<version>.zip` and preserves existing ZIPs. If a ZIP for the current version already exists, packaging stops with an error. Move that ZIP out of `Releases` before rebuilding the same version.
+CakeBuild writes `Releases/carboncopyreborn_v<version>.zip` and preserves existing ZIPs. If the destination ZIP already exists, packaging stops with an error. Rename or move that ZIP before rebuilding the same version.
 
 ## AI assistance disclosure
 
