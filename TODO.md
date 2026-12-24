@@ -48,13 +48,13 @@ These checks were completed before version 0.1.5 made entity export automatic an
 
 ## Planned 0.2.0 release checklist from `19224ce`
 
-Preparation for 0.2.0 was complete as of `8e2c600`. The final English release notes are approved and saved locally as `Releases/carboncopyreborn_19224ce_release-notes.md`. The 0.2.0 version update, final ZIP verification, in-game export test, and GitHub release are complete. Publication on the Vintage Story Mod DB is pending.
+Preparation for 0.2.0 was complete as of `8e2c600`. The final English release notes are approved and saved locally as `Releases/carboncopyreborn_19224ce_release-notes.md`. The 0.2.0 version update, final ZIP verification, and in-game export test are complete. Version 0.2.0 is available on GitHub and the Vintage Story Mod DB.
 
 - [x] Update `carboncopyreborn/modinfo.json` to `0.2.0` and move the unreleased changelog entries under that version.
 - [x] Build `Releases/carboncopyreborn_v0.2.0.zip` with CakeBuild and preserve existing archives. Verify the mod DLL, `modinfo.json` with version `0.2.0`, and all 34 language files.
 - [x] Install the mod from the final ZIP and successfully export a schematic to `WorldEdit/Exports` on Vintage Story 1.22.8.
 - [x] Add the release date to the changelog, tag the release commit as `v0.2.0`, and publish the verified ZIP with the approved English release notes on GitHub. The uploaded ZIP matches the tested local ZIP by SHA-256. [GitHub release](https://github.com/Mandikor/Vintage.Story.CarbonCopyReborn/releases/tag/v0.2.0)
-- [ ] Publish the verified ZIP with the approved English release notes on the Vintage Story Mod DB. I will handle this upload myself.
+- [x] Publish 0.2.0 on the Vintage Story Mod DB. The Mod DB download matches the verified GitHub ZIP by SHA-256. [Vintage Story Mod DB](https://mods.vintagestory.at/carboncopyreborn)
 
 ## Release packaging for 0.1.5
 
