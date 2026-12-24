@@ -30,6 +30,8 @@ Use `.export mark clear` or `.export clear` to reset the selection. A successful
 
 The dialog and chat commands create `WorldEdit/Exports` on demand. Earlier exports remain in the old `Exports` folder. The mod uses the game's selected language, with English as the fallback.
 
+In the test world, exporting created both folders when `WorldEdit` was absent. When `WorldEdit` already existed, exporting created the missing `Exports` subfolder. Both exports succeeded.
+
 In a Vintage Story 1.22.8 test world, both **Save schematic** and `.export save` wrote valid schematic JSON files to the same `WorldEdit/Exports` folder. All dialog text was fully visible in German and English, with no clipping or missing characters.
 
 WorldEdit successfully imported schematics from `WorldEdit/Exports` in both single-player and multiplayer on Vintage Story 1.22.8.
