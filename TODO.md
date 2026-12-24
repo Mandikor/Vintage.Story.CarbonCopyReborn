@@ -46,7 +46,16 @@ These checks were completed before version 0.1.5 made entity export automatic an
 - [x] Add optional export of unfinished vanilla sailboats with `--boat-construction`. On Vintage Story 1.22.8, WorldEdit preserved the construction stage and wood type of an unfinished oak hull, and construction continued using oak planks.
 - [x] Verify multiplayer export with `--boat-construction` on Vintage Story 1.22.8. The unfinished sailboat kept its construction stage and wood type after WorldEdit import, and construction could continue.
 
-## Release packaging
+## Next release checklist from `19224ce`
+
+The planned tests are complete, and the final English release notes are approved and saved locally as `Releases/carboncopyreborn_19224ce_release-notes.md`.
+
+- [ ] Choose the next version, update `carboncopyreborn/modinfo.json`, and move the unreleased changelog entries under the new version and release date.
+- [ ] Build the final ZIP with CakeBuild under the new version and preserve existing archives. Check that the ZIP contains the mod DLL, the correct version in `modinfo.json`, and all 34 language files.
+- [ ] Install the mod from the final ZIP and verify that it exports a schematic to `WorldEdit/Exports` on Vintage Story 1.22.8.
+- [ ] Tag the release commit and publish the verified ZIP with the approved English release notes on GitHub and the Vintage Story Mod DB.
+
+## Release packaging for 0.1.5
 
 - [x] Verify in an isolated checkout that CakeBuild creates `carboncopyreborn_v0.1.5.zip` with the mod DLL, metadata, and both language files.
 - [x] Verify that packaging preserves existing release ZIPs. Older archives retained their checksums, and a second run for version 0.1.5 stopped with an error and preserved the existing archive.
