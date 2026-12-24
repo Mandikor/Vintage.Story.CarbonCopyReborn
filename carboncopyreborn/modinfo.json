@@ -7,7 +7,7 @@
     "Mandikor"
   ],
   "description": "A continuation of Melchior's Carbon Copy Mod.",
-  "version": "0.1.5",
+  "version": "0.2.0",
   "side": "Client",
   "dependencies": {
     "game": "1.22.8"
