@@ -66,7 +66,7 @@ The existing 0.2.0 release ZIP and published release were preserved.
 ## 0.2.1 release checklist
 
 - [x] Publish the verified `carboncopyreborn_v0.2.1.zip` on GitHub with English release notes announcing the new mod icon. The ZIP contains `modicon.png` at its root, and the published download matches the verified local ZIP by SHA-256. [GitHub release](https://github.com/Mandikor/Vintage.Story.CarbonCopyReborn/releases/tag/v0.2.1)
-- [ ] Publish 0.2.1 on the Vintage Story Mod DB. I will handle this upload myself.
+- [x] Publish 0.2.1 on the Vintage Story Mod DB. The Mod DB download matches the verified GitHub ZIP by SHA-256. [Vintage Story Mod DB](https://mods.vintagestory.at/carboncopyreborn)
 
 ## Release packaging for 0.1.5
 
