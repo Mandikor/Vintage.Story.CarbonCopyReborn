@@ -28,6 +28,24 @@ Single-player testing verified GUI scaling, the colored corner and selection hig
 
 Use `.export mark clear` or `.export clear` to reset the selection. A successful export clears it automatically. If the selection includes unloaded chunks, move closer and retry.
 
+## Move a selection and export a material list
+
+Use the **X− / X+**, **Y− / Y+**, and **Z− / Z+** buttons in the dialog to move both corners one block while preserving the selection size. The equivalent chat command accepts a signed distance, for example `.export move x+5` or `.export move y-2`.
+
+Choose **Export material list** or run `.export materials MyBuild` to save a TSV in `WorldEdit/Exports`. The list contains block codes and counts for the selected solid and fluid layers. It does not include entity equipment, container contents, decorations, or crafting ingredients. Exporting the list keeps the selection active.
+
+Schematic and material exports protect existing files. In the dialog, click the same export button again after the overwrite warning. In chat, use `.export save MyBuild --overwrite` or `.export materials MyBuild --overwrite` to replace an existing file explicitly.
+
+## Export options
+
+The dialog offers three switches for schematic exports. The same options are available in chat.
+
+- **Exclude water** (`--no-water`) omits vanilla water, saltwater, rapid water, and boiling water. Other liquids remain included. The material list also supports `--no-water`.
+- **Empty inventories** (`--empty-inventories`) removes stored item stacks from exported block-entity data and supported entity equipment. The source world is unchanged.
+- **Exclude entities** (`--no-entities`) omits standalone entities. Block entities such as chests and signs remain part of the schematic.
+
+For example, run `.export save MyBuild --no-water --empty-inventories --no-entities`. Chat options apply to that export. The dialog switches retain their settings while the dialog is in use. Choose air handling when importing with WorldEdit.
+
 The dialog and chat commands create `WorldEdit/Exports` on demand. Earlier exports remain in the old `Exports` folder. The mod uses the game's selected language, with English as the fallback.
 
 In the test world, exporting created both folders when `WorldEdit` was absent. When `WorldEdit` already existed, exporting created the missing `Exports` subfolder. Both exports succeeded.

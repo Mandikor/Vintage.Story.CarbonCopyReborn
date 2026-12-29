@@ -14,6 +14,8 @@ internal sealed class CarbonCopyDialog : GuiDialog
     private bool refreshing;
     private string? editingField;
     private bool invalidCoordinate;
+    private string? pendingOverwrite;
+    private ExportOptions options = new();
 
     public CarbonCopyDialog(ICoreClientAPI api, CarbonCopyCommand command) : base(api)
     {
@@ -59,7 +61,7 @@ internal sealed class CarbonCopyDialog : GuiDialog
 
     private void ComposeDialog()
     {
-        var panel = ElementBounds.Fixed(0, 0, 496, 421);
+        var panel = ElementBounds.Fixed(0, 0, 496, 600);
         var composer = capi.Gui.CreateCompo(Hotkey, ElementStdBounds.AutosizedMainDialog
                 .WithAlignment(EnumDialogArea.CenterMiddle))
             .AddShadedDialogBG(panel, false, 0, 0.62f)
@@ -68,20 +70,53 @@ internal sealed class CarbonCopyDialog : GuiDialog
 
         AddCorner(composer, true, 14);
         AddCorner(composer, false, 262);
+        composer.AddStaticText(T("move-selection"), CairoFont.WhiteSmallText(), ElementBounds.Fixed(14, 183, 468, 21));
+        int moveX = 14;
+        foreach (char axis in "xyz")
+        {
+            foreach (int distance in new[] { -1, 1 })
+            {
+                char selectedAxis = axis;
+                int step = distance;
+                composer.AddSmallButton($"{char.ToUpperInvariant(axis)}{(distance < 0 ? "−" : "+")}",
+                    () => Apply(command.MoveSelection(selectedAxis, step)), ElementBounds.Fixed(moveX, 205, 72, 25));
+                moveX += 78;
+            }
+        }
         composer
-            .AddStaticText(T("coordinates"), CairoFont.WhiteSmallText(), ElementBounds.Fixed(14, 183, 468, 21))
-            .AddDynamicText("", CairoFont.WhiteSmallText(), ElementBounds.Fixed(14, 207, 316, 42), "size")
-            .AddSmallButton(T("reset"), () => Apply(command.Clear()), ElementBounds.Fixed(344, 207, 138, 25))
-            .AddStaticText(T("name"), CairoFont.WhiteSmallText(), ElementBounds.Fixed(14, 252, 235, 21))
-            .AddTextInput(ElementBounds.Fixed(14, 274, 235, 26), null, CairoFont.WhiteSmallText(), "name")
-            .AddSmallButton(T("save"), Save, ElementBounds.Fixed(261, 274, 221, 26));
+            .AddStaticText(T("coordinates"), CairoFont.WhiteSmallText(), ElementBounds.Fixed(14, 238, 468, 21))
+            .AddDynamicText("", CairoFont.WhiteSmallText(), ElementBounds.Fixed(14, 262, 316, 42), "size")
+            .AddSmallButton(T("reset"), () => Apply(command.Clear()), ElementBounds.Fixed(344, 262, 138, 25))
+            .AddStaticText(T("name"), CairoFont.WhiteSmallText(), ElementBounds.Fixed(14, 307, 235, 21))
+            .AddTextInput(ElementBounds.Fixed(14, 329, 235, 26), null, CairoFont.WhiteSmallText(), "name")
+            .AddSmallButton(T("save"), Save, ElementBounds.Fixed(261, 329, 221, 26));
+
+        composer
+            .AddSmallButton(T("materials"), () => Export(true), ElementBounds.Fixed(14, 362, 235, 26))
+            .AddStaticText(T("export-options"), CairoFont.WhiteSmallText(), ElementBounds.Fixed(14, 397, 468, 21));
+        AddOption(composer, "exclude-water", 14, 422, value => options = options with { ExcludeWater = value });
+        AddOption(composer, "empty-inventories", 262, 422, value => options = options with { EmptyInventories = value });
+        AddOption(composer, "exclude-entities", 14, 454, value => options = options with { ExcludeEntities = value });
 
         SingleComposer = composer
-            .AddStaticText(T("export-folder", CarbonCopyCommand.ExportFolder), CairoFont.WhiteSmallText(), ElementBounds.Fixed(14, 310, 468, 20))
-            .AddStaticText(T("included-entities"), CairoFont.WhiteSmallText(), ElementBounds.Fixed(14, 333, 468, 35))
-            .AddDynamicText("", CairoFont.WhiteSmallText(), ElementBounds.Fixed(14, 370, 468, 47), "message")
+            .AddStaticText(T("export-folder", CarbonCopyCommand.ExportFolder), CairoFont.WhiteSmallText(), ElementBounds.Fixed(14, 493, 468, 20))
+            .AddDynamicText("", CairoFont.WhiteSmallText(), ElementBounds.Fixed(14, 520, 468, 70), "message")
             .EndChildElements()
             .Compose();
+        SingleComposer.GetSwitch("exclude-water").SetValue(options.ExcludeWater);
+        SingleComposer.GetSwitch("empty-inventories").SetValue(options.EmptyInventories);
+        SingleComposer.GetSwitch("exclude-entities").SetValue(options.ExcludeEntities);
+    }
+
+    private void AddOption(GuiComposer composer, string key, int x, int y, Action<bool> update)
+    {
+        composer.AddSwitch(value =>
+            {
+                update(value);
+                pendingOverwrite = null;
+                Message("");
+            }, ElementBounds.Fixed(x, y, 28, 28), key, size: 28, padding: 2)
+            .AddStaticText(T(key), CairoFont.WhiteSmallText(), ElementBounds.Fixed(x + 33, y + 3, 195, 25));
     }
 
     private void AddCorner(GuiComposer composer, bool isStart, int x)
@@ -112,6 +147,7 @@ internal sealed class CarbonCopyDialog : GuiDialog
 
     private void RefreshSelection()
     {
+        pendingOverwrite = null;
         if (!IsOpened() || SingleComposer == null)
         {
             return;
@@ -211,7 +247,9 @@ internal sealed class CarbonCopyDialog : GuiDialog
         return true;
     }
 
-    private bool Save()
+    private bool Save() => Export(false);
+
+    private bool Export(bool materials)
     {
         if (invalidCoordinate)
         {
@@ -219,11 +257,21 @@ internal sealed class CarbonCopyDialog : GuiDialog
             return true;
         }
 
-        var result = command.Save(SingleComposer.GetTextInput("name").GetText());
+        string name = SingleComposer.GetTextInput("name").GetText();
+        string request = (materials ? "materials:" : "schematic:") + name;
+        bool overwrite = pendingOverwrite == request;
+        var result = materials ? command.SaveMaterials(name, overwrite, options) : command.Save(name, overwrite, options);
+        if (result.Status != EnumCommandStatus.Success && result.StatusMessage == T("file-exists"))
+        {
+            pendingOverwrite = request;
+            Message(T("confirm-overwrite"));
+            return true;
+        }
+        pendingOverwrite = null;
         if (result.Status == EnumCommandStatus.Success)
         {
             capi.ShowChatMessage(result.StatusMessage);
-            Message(T("saved"));
+            Message(T(materials ? "materials-saved-dialog" : "saved"));
             return true;
         }
 

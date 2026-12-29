@@ -1,6 +1,8 @@
 using System;
+using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using System.Text.RegularExpressions;
 using Vintagestory.API.Client;
 using Vintagestory.API.Common;
 using Vintagestory.API.Common.Entities;
@@ -11,12 +13,16 @@ using Vintagestory.GameContent;
 
 namespace CarbonCopy;
 
+internal sealed record ExportOptions(
+    bool ExcludeWater = false,
+    bool EmptyInventories = false, bool ExcludeEntities = false);
+
 internal sealed class CarbonCopyCommand(ICoreClientAPI api)
 {
     private const int HighlightSlot = 42;
     private const int MaxSchematicSide = 1024;
     internal const string ExportFolder = "WorldEdit/Exports";
-    internal const string Usage = ".export mark start|end [x+1], mark clear, clear, save [name], dump blocks|items [domain]";
+    internal const string Usage = ".export mark start|end [x+1], mark clear, clear, move x+1, save [name] [--no-water] [--empty-inventories] [--no-entities] [--overwrite], materials [name] [--no-water] [--overwrite], dump blocks|items [domain]";
 
     private string GetExportDirectory() => api.GetOrCreateDataPath(ExportFolder);
 
@@ -45,7 +51,9 @@ internal sealed class CarbonCopyCommand(ICoreClientAPI api)
         {
             "mark" => Mark(argument),
             "clear" when argument.Length == 0 => Clear(),
-            "save" => Save(argument),
+            "save" => Export(argument, false),
+            "materials" => Export(argument, true),
+            "move" => Move(argument),
             "dump" => Dump(argument),
             _ => TextCommandResult.Error(Lang.Get("carboncopyreborn:command-usage", Usage))
         };
@@ -106,6 +114,50 @@ internal sealed class CarbonCopyCommand(ICoreClientAPI api)
         }
 
         return SetCorner(isStart, position);
+    }
+
+    private TextCommandResult Move(string argument)
+    {
+        string offset = argument.Trim().ToLowerInvariant();
+        if (offset.Length < 3 || offset[0] is not ('x' or 'y' or 'z')
+            || offset[1] is not ('+' or '-') || !int.TryParse(offset.AsSpan(1), out int distance))
+            return TextCommandResult.Error(Lang.Get("carboncopyreborn:invalid-offset", "x+1", "y-2"));
+        return MoveSelection(offset[0], distance);
+    }
+
+    public TextCommandResult MoveSelection(char axis, int distance)
+    {
+        if (start == null || end == null)
+            return TextCommandResult.Error(Lang.Get("carboncopyreborn:missing-corners"));
+        if (start.dimension != PlayerPosition.dimension || end.dimension != PlayerPosition.dimension)
+            return TextCommandResult.Error(Lang.Get("carboncopyreborn:mark-dimension"));
+        BlockPos first = start.Copy();
+        BlockPos second = end.Copy();
+        try
+        {
+            checked
+            {
+                switch (axis)
+                {
+                    case 'x': first.X += distance; second.X += distance; break;
+                    case 'y': first.Y += distance; second.Y += distance; break;
+                    case 'z': first.Z += distance; second.Z += distance; break;
+                    default: return TextCommandResult.Error(Lang.Get("carboncopyreborn:invalid-offset", "x+1", "y-2"));
+                }
+            }
+        }
+        catch (OverflowException)
+        {
+            return TextCommandResult.Error(Lang.Get("carboncopyreborn:outside-world"));
+        }
+        if (!api.World.BlockAccessor.IsValidPos(first) || !api.World.BlockAccessor.IsValidPos(second))
+            return TextCommandResult.Error(Lang.Get("carboncopyreborn:outside-world"));
+        start = first;
+        end = second;
+        RefreshHighlights();
+        SelectionChanged?.Invoke();
+        Vec3i size = GetSelectionSize()!;
+        return TextCommandResult.Success(Lang.Get("carboncopyreborn:selection", size.X, size.Y, size.Z));
     }
 
     public TextCommandResult SetCorner(bool isStart, BlockPos position)
@@ -180,23 +232,60 @@ internal sealed class CarbonCopyCommand(ICoreClientAPI api)
         return TextCommandResult.Success(Lang.Get("carboncopyreborn:cleared"));
     }
 
-    public TextCommandResult Save(string name)
+    private TextCommandResult Export(string argument, bool materials)
     {
-        if (!TryGetBounds(out BlockPos min, out BlockPos max))
+        bool overwrite = false;
+        bool invalid = false;
+        ExportOptions options = new();
+        argument = Regex.Replace(argument, @"(?<!\S)--\S+", match =>
         {
-            return TextCommandResult.Error(Lang.Get("carboncopyreborn:missing-corners"));
-        }
+            switch (match.Value.ToLowerInvariant())
+            {
+                case "--overwrite": overwrite = true; break;
+                case "--no-water": options = options with { ExcludeWater = true }; break;
+                case "--empty-inventories" when !materials: options = options with { EmptyInventories = true }; break;
+                case "--no-entities" when !materials: options = options with { ExcludeEntities = true }; break;
+                default: invalid = true; break;
+            }
+            return "";
+        }).Trim();
+        if (invalid) return TextCommandResult.Error(Lang.Get("carboncopyreborn:command-usage", Usage));
+        return materials ? SaveMaterials(argument, overwrite, options) : Save(argument, overwrite, options);
+    }
+
+    private string? SelectionError(out BlockPos min, out BlockPos max)
+    {
+        if (!TryGetBounds(out min, out max)) return Lang.Get("carboncopyreborn:missing-corners");
 
         if (min.dimension != api.World.Player.Entity.Pos.Dimension)
         {
-            return TextCommandResult.Error(Lang.Get("carboncopyreborn:save-dimension"));
+            return Lang.Get("carboncopyreborn:save-dimension");
         }
 
         if (max.X - min.X >= MaxSchematicSide || max.Y - min.Y >= MaxSchematicSide
             || max.Z - min.Z >= MaxSchematicSide)
         {
-            return TextCommandResult.Error(Lang.Get("carboncopyreborn:max-side", MaxSchematicSide));
+            return Lang.Get("carboncopyreborn:max-side", MaxSchematicSide);
         }
+
+        IBlockAccessor blocks = api.World.BlockAccessor;
+        int chunkSize = GlobalConstants.ChunkSize;
+        BlockPos chunkPos = new(min.dimension);
+        for (int x = ChunkIndex(min.X, chunkSize); x <= ChunkIndex(max.X, chunkSize); x++)
+        for (int y = ChunkIndex(min.Y, chunkSize); y <= ChunkIndex(max.Y, chunkSize); y++)
+        for (int z = ChunkIndex(min.Z, chunkSize); z <= ChunkIndex(max.Z, chunkSize); z++)
+        {
+            chunkPos.Set(x * chunkSize, y * chunkSize, z * chunkSize);
+            if (blocks.GetChunkAtBlockPos(chunkPos) == null) return Lang.Get("carboncopyreborn:unloaded");
+        }
+        return null;
+    }
+
+    public TextCommandResult Save(string name, bool overwrite = false, ExportOptions? options = null)
+    {
+        options ??= new ExportOptions();
+        if (SelectionError(out BlockPos min, out BlockPos max) is { } errorMessage)
+            return TextCommandResult.Error(errorMessage);
 
         name = name.Trim();
         name = name.Length == 0 ? $"export_{DateTime.UtcNow:yyyyMMdd_HHmmss_fff}" : name;
@@ -211,18 +300,6 @@ internal sealed class CarbonCopyCommand(ICoreClientAPI api)
         }
 
         IBlockAccessor blocks = api.World.BlockAccessor;
-        int chunkSize = GlobalConstants.ChunkSize;
-        BlockPos chunkPos = new(min.dimension);
-        for (int x = ChunkIndex(min.X, chunkSize); x <= ChunkIndex(max.X, chunkSize); x++)
-        for (int y = ChunkIndex(min.Y, chunkSize); y <= ChunkIndex(max.Y, chunkSize); y++)
-        for (int z = ChunkIndex(min.Z, chunkSize); z <= ChunkIndex(max.Z, chunkSize); z++)
-        {
-            chunkPos.Set(x * chunkSize, y * chunkSize, z * chunkSize);
-            if (blocks.GetChunkAtBlockPos(chunkPos) == null)
-            {
-                return TextCommandResult.Error(Lang.Get("carboncopyreborn:unloaded"));
-            }
-        }
 
         string path;
         int entityCount;
@@ -231,7 +308,9 @@ internal sealed class CarbonCopyCommand(ICoreClientAPI api)
         int skippedConstruction;
         try
         {
-            BlockSchematic schematic = CaptureBlocks(blocks, min, max);
+            path = Path.Combine(GetExportDirectory(), name + ".json");
+            if (!overwrite && File.Exists(path)) return TextCommandResult.Error(Lang.Get("carboncopyreborn:file-exists"));
+            BlockSchematic schematic = CaptureBlocks(blocks, min, max, options);
             if (schematic.BlocksUnpacked.Count == 0)
             {
                 return TextCommandResult.Error(Lang.Get("carboncopyreborn:empty"));
@@ -242,9 +321,9 @@ internal sealed class CarbonCopyCommand(ICoreClientAPI api)
                 return TextCommandResult.Error(Lang.Get("carboncopyreborn:pack-failed"));
             }
 
-            (skippedRafts, skippedSailboats, skippedConstruction) = CaptureEntities(schematic, min, max);
+            (skippedRafts, skippedSailboats, skippedConstruction) = options.ExcludeEntities
+                ? (0, 0, 0) : CaptureEntities(schematic, min, max, options);
             entityCount = schematic.Entities.Count;
-            path = Path.Combine(GetExportDirectory(), name + ".json");
 
             // Write beside the destination so a failed export cannot replace an existing schematic.
             string temporary = Path.Combine(Path.GetDirectoryName(path)!, $".carboncopy-{Guid.NewGuid():N}.json");
@@ -256,7 +335,11 @@ internal sealed class CarbonCopyCommand(ICoreClientAPI api)
                     throw new IOException(error);
                 }
 
-                File.Move(temporary, path, overwrite: true);
+                try { File.Move(temporary, path, overwrite); }
+                catch (IOException) when (!overwrite && File.Exists(path))
+                {
+                    return TextCommandResult.Error(Lang.Get("carboncopyreborn:file-exists"));
+                }
             }
             finally
             {
@@ -281,10 +364,78 @@ internal sealed class CarbonCopyCommand(ICoreClientAPI api)
         return TextCommandResult.Success(summary);
     }
 
+    public TextCommandResult SaveMaterials(string name, bool overwrite = false, ExportOptions? options = null)
+    {
+        options ??= new ExportOptions();
+        if (SelectionError(out BlockPos min, out BlockPos max) is { } error)
+            return TextCommandResult.Error(error);
+        name = name.Trim();
+        if (name.EndsWith(".json", StringComparison.OrdinalIgnoreCase)) name = name[..^5];
+        if (name.EndsWith(".tsv", StringComparison.OrdinalIgnoreCase)) name = name[..^4];
+        if (name.Length == 0) name = $"materials_{DateTime.UtcNow:yyyyMMdd_HHmmss_fff}";
+        if (!IsFileName(name)) return TextCommandResult.Error(Lang.Get("carboncopyreborn:invalid-name"));
+
+        try
+        {
+            string path = Path.Combine(GetExportDirectory(), name + ".tsv");
+            if (!overwrite && File.Exists(path)) return TextCommandResult.Error(Lang.Get("carboncopyreborn:file-exists"));
+            SortedDictionary<string, long> counts = new(StringComparer.Ordinal);
+            IBlockAccessor blocks = api.World.BlockAccessor;
+            BlockPos pos = new(min.dimension);
+            void Count(Block block)
+            {
+                if (block.BlockId == 0 || block.Code == null) return;
+                string code = block.Code.ToString();
+                counts.TryGetValue(code, out long count);
+                counts[code] = count + 1;
+            }
+            for (int x = min.X; x <= max.X; x++)
+            for (int y = min.Y; y <= max.Y; y++)
+            for (int z = min.Z; z <= max.Z; z++)
+            {
+                pos.Set(x, y, z);
+                Block solid = blocks.GetBlock(pos, BlockLayersAccess.Solid);
+                Block fluid = blocks.GetBlock(pos, BlockLayersAccess.Fluid);
+                if (!(options.ExcludeWater && IsWater(solid))) Count(solid);
+                if (fluid.BlockId != solid.BlockId && !(options.ExcludeWater && IsWater(fluid))) Count(fluid);
+            }
+            if (counts.Count == 0) return TextCommandResult.Error(Lang.Get("carboncopyreborn:empty"));
+            string temporary = Path.Combine(Path.GetDirectoryName(path)!, $".carboncopy-{Guid.NewGuid():N}.tsv");
+            try
+            {
+                using (StreamWriter writer = new(temporary))
+                {
+                    writer.WriteLine("block_code\tcount");
+                    foreach (var entry in counts)
+                        writer.WriteLine($"{entry.Key}\t{entry.Value.ToString(System.Globalization.CultureInfo.InvariantCulture)}");
+                }
+                try { File.Move(temporary, path, overwrite); }
+                catch (IOException) when (!overwrite && File.Exists(path))
+                {
+                    return TextCommandResult.Error(Lang.Get("carboncopyreborn:file-exists"));
+                }
+            }
+            finally { File.Delete(temporary); }
+            return TextCommandResult.Success(Lang.Get("carboncopyreborn:materials-saved", path));
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException or System.Security.SecurityException)
+        {
+            api.Logger.Error(ex);
+            return TextCommandResult.Error(Lang.Get("carboncopyreborn:dump-failed", ExportFolder));
+        }
+    }
+
     private static int ChunkIndex(int coordinate, int chunkSize) =>
         (int)Math.Floor((double)coordinate / chunkSize);
 
-    private static BlockSchematic CaptureBlocks(IBlockAccessor blocks, BlockPos min, BlockPos max)
+    private static bool IsWater(Block block)
+    {
+        if (block.Code?.Domain != "game") return false;
+        string code = block.Code.Path.Split('-')[0];
+        return code is "water" or "saltwater" or "rapidwater" or "boilingwater";
+    }
+
+    private BlockSchematic CaptureBlocks(IBlockAccessor blocks, BlockPos min, BlockPos max, ExportOptions options)
     {
         // AddArea also runs collectible-mapping hooks on standalone entities.
         // Capture the block layers directly and let BlockSchematic pack the result.
@@ -296,8 +447,12 @@ internal sealed class CarbonCopyCommand(ICoreClientAPI api)
         for (int z = min.Z; z <= max.Z; z++)
         {
             position.Set(x, y, z);
-            int solid = blocks.GetBlock(position, BlockLayersAccess.Solid).BlockId;
-            int fluid = blocks.GetBlock(position, BlockLayersAccess.Fluid).BlockId;
+            Block solidBlock = blocks.GetBlock(position, BlockLayersAccess.Solid);
+            Block fluidBlock = blocks.GetBlock(position, BlockLayersAccess.Fluid);
+            int solid = solidBlock.BlockId;
+            int fluid = fluidBlock.BlockId;
+            if (options.ExcludeWater && IsWater(solidBlock)) solid = 0;
+            if (options.ExcludeWater && IsWater(fluidBlock)) fluid = 0;
             if (solid == 0 && fluid == 0)
             {
                 continue;
@@ -309,7 +464,15 @@ internal sealed class CarbonCopyCommand(ICoreClientAPI api)
             schematic.FluidsLayerUnpacked[key] = fluid;
             if (blocks.GetBlockEntity(position) is BlockEntity entity)
             {
-                schematic.BlockEntitiesUnpacked[key] = schematic.EncodeBlockEntityData(entity, buffer);
+                if (options.EmptyInventories)
+                {
+                    TreeAttribute tree = new();
+                    entity.ToTreeAttributes(tree);
+                    ITreeAttribute copy = tree.Clone();
+                    ClearInventoryContents(copy);
+                    schematic.BlockEntitiesUnpacked[key] = schematic.StringEncodeTreeAttribute(copy, buffer);
+                }
+                else schematic.BlockEntitiesUnpacked[key] = schematic.EncodeBlockEntityData(entity, buffer);
                 entity.OnStoreCollectibleMappings(schematic.BlockCodes, schematic.ItemCodes);
             }
 
@@ -322,8 +485,18 @@ internal sealed class CarbonCopyCommand(ICoreClientAPI api)
         return schematic;
     }
 
+    private static void ClearInventoryContents(ITreeAttribute tree)
+    {
+        // Keep inventory size and other block state while removing stored stacks from the snapshot.
+        foreach (var entry in tree.ToArray())
+        {
+            if (entry.Value is ItemstackAttribute) tree.RemoveAttribute(entry.Key);
+            else if (entry.Value is ITreeAttribute child) ClearInventoryContents(child);
+        }
+    }
+
     private (int SkippedRafts, int SkippedSailboats, int SkippedConstruction) CaptureEntities(
-        BlockSchematic schematic, BlockPos min, BlockPos max)
+        BlockSchematic schematic, BlockPos min, BlockPos max, ExportOptions options)
     {
         BlockPos upper = max.Copy().Add(1, 1, 1);
         BlockPos origin = min.Copy().Add(schematic.PackedOffset.X, schematic.PackedOffset.Y, schematic.PackedOffset.Z);
@@ -349,7 +522,7 @@ internal sealed class CarbonCopyCommand(ICoreClientAPI api)
             {
                 snapshot = new EntityArmorStand();
                 snapshot.WatchedAttributes.SetInt("curPose", entity.WatchedAttributes.GetInt("curPose"));
-                CopyWearables(entity, snapshot, schematic);
+                if (!options.EmptyInventories) CopyWearables(entity, snapshot, schematic);
             }
             else if (type == typeof(EntityStrawDummy)
                 && entity.Code.Path == "strawdummy")
@@ -359,7 +532,7 @@ internal sealed class CarbonCopyCommand(ICoreClientAPI api)
             else if (type == typeof(EntityBoat)
                 && entity.Code.Path.StartsWith("boat-raft-", StringComparison.Ordinal))
             {
-                if (!IsEmptyRaft(entity))
+                if (!(options.EmptyInventories ? IsUnoccupiedBoat(entity) : IsEmptyRaft(entity)))
                 {
                     skippedRafts++;
                     continue;
@@ -378,7 +551,7 @@ internal sealed class CarbonCopyCommand(ICoreClientAPI api)
 
                 snapshot = new EntityBoat();
                 snapshot.WatchedAttributes.SetInt("sailPosition", entity.WatchedAttributes.GetInt("sailPosition"));
-                CopyWearables(entity, snapshot, schematic);
+                if (!options.EmptyInventories) CopyWearables(entity, snapshot, schematic);
             }
             else if (type == typeof(EntityBoatConstruction)
                 && entity.Code.Path.StartsWith("boatconstruction-sailed-", StringComparison.Ordinal))

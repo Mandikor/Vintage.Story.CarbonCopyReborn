@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.2.2 (2026-12-29)
+
+- Export a material list with block codes and counts from the selected area.
+- Protect existing schematic and material files from accidental replacement. Confirm in the dialog or use `--overwrite` in chat.
+- Move both selection corners together with the dialog buttons or `.export move`.
+- Add translations for the new controls and messages to the existing language files.
+- The new commands and dialog controls were tested in single-player and multiplayer. All multiplayer checklist items passed.
+- Add export options to omit water, clear stored item stacks, and omit standalone entities. Air handling remains with WorldEdit on import.
+- Verify the options in single-player and multiplayer through chat and the dialog, with options enabled and disabled.
+
 ## 0.2.1 (2026-12-24)
 
 - Added a mod icon for Carbon Copy Reborn in Vintage Story's mod list.

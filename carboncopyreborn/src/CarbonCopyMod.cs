@@ -18,7 +18,7 @@ public sealed class CarbonCopyMod : ModSystem
         command = new CarbonCopyCommand(api);
         api.ChatCommands.Create("export")
             .WithDescription(Lang.Get("carboncopyreborn:command-description", CarbonCopyCommand.ExportFolder))
-            .WithArgs(api.ChatCommands.Parsers.OptionalAll("mark|clear|save|dump"))
+            .WithArgs(api.ChatCommands.Parsers.OptionalAll("mark|clear|move|save|materials|dump"))
             .HandleWith(command.Execute);
         api.Input.RegisterHotKey(CarbonCopyDialog.Hotkey, Lang.Get("carboncopyreborn:hotkey"),
             GlKeys.C, HotkeyType.GUIOrOtherControls, ctrlPressed: true, shiftPressed: true);
